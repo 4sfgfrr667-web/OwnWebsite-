@@ -100,11 +100,9 @@ button{cursor:pointer}
     <h2><span class="dsk">Dateien hier ablegen</span><span class="tch">Dateien hinzufügen</span></h2>
     <div class="mute" id="dropTxt">oder auswählen – jede Art von Datei, beliebig viele</div>
     <div class="btns">
-      <label class="btn main pick" id="pickP" for="inP" role="button" tabindex="0">Fotos wählen</label>
-      <label class="btn pick" id="pickF" for="inF" role="button" tabindex="0">Dateien wählen</label>
+      <label class="btn main pick" id="pickF" for="inF" role="button" tabindex="0">Dateien wählen</label>
       <label class="btn pick" id="pickD" for="inD" role="button" tabindex="0">Ordner wählen</label>
     </div>
-    <input type="file" class="vh" id="inP" accept="image/*" multiple tabindex="-1" aria-hidden="true">
     <input type="file" class="vh" id="inF" multiple tabindex="-1" aria-hidden="true">
     <input type="file" class="vh" id="inD" webkitdirectory multiple tabindex="-1" aria-hidden="true">
   </div>
@@ -327,7 +325,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:4px 0 0}
     <h2>Verkleinern – Fotos und PDFs</h2>
     <p class="lead">Wenn ein Anhang zu groß für die Mail ist. Du bekommst eine kleinere Kopie, dein Original bleibt unverändert.</p>
     <ol class="steps">
-      <li><div><b>Oben „Verkleinern“ wählen</b><span>„Fotos wählen“ öffnet die Galerie, „PDFs &amp; Dateien“ den Dateimanager. Andere Dateien werden übersprungen.</span></div></li>
+      <li><div><b>Oben „Verkleinern“ wählen</b><span>Dann Fotos aus der Galerie oder PDFs auswählen. Andere Dateien werden übersprungen.</span></div></li>
       <li><div><b>Voreinstellung antippen</b><span>„Für E-Mail“ ist ein guter Start. „Sehr klein“ für viele Fotos auf einmal, „Gute Qualität“ zum Ausdrucken.</span></div></li>
       <li><div><b>Bei Bedarf feinjustieren</b><span>Qualität, maximale Pixelzahl und Format (JPG, WebP, PNG). Bei PDFs: Methode, Auflösung und Schwarz-weiß.</span></div></li>
       <li><div><b>„Verkleinern“ tippen</b><span>Jede Datei zeigt vorher und nachher. Wird etwas nicht kleiner, behält Packer automatisch das Original.</span></div></li>
@@ -341,7 +339,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:4px 0 0}
     <details><summary>Was passiert mit meinen PDFs?</summary><p>„Text behalten“ verkleinert nur die Fotos und Scans in der PDF, so wie die Vorschau am Mac. Text, Links und Formulare bleiben echt, du kannst sie weiter markieren und durchsuchen. „Alles als Bild“ fotografiert jede Seite neu ab – das ist die stärkste Verkleinerung für hartnäckige Scans, aber der Text ist danach nur noch ein Bild.</p></details>
     <details><summary>Was bedeuten dpi?</summary><p>Punkte pro Zoll, also wie fein die Bilder auf einer Seite sein dürfen. 100 dpi reichen zum Lesen am Bildschirm, 150 dpi sind gut druckbar, 220 dpi halten auch feine Schrift scharf.</p></details>
     <details><summary>Wo wird gerechnet?</summary><p>Auf deinem Gerät, im Browser – kein Server, keine Cloud. Die Kompression macht die Bibliothek fflate (das gleiche Verfahren wie ZIP und gzip), PDFs liest pdf.js, bearbeitet werden sie mit pdf-lib, Fotos rechnet der Browser selbst um.</p></details>
-    <details><summary>Ich kann keine Fotos auswählen – was tun?</summary><p>Erst „Fotos wählen“ probieren, dann „Dateien wählen“. Passiert gar nichts, fehlt meist die Erlaubnis: am iPhone unter Einstellungen → Claude bzw. Safari → Fotos, am Android unter Einstellungen → Apps → Claude bzw. Chrome → Berechtigungen → Fotos und Videos. Fotos, die nur in der Cloud liegen (z. B. Google Fotos, iCloud „Speicher optimieren“), vorher aufs Handy laden. Im normalen Browser über den GitHub-Link klappt es oft auch dann, wenn es in einer App nicht geht.</p></details>
+    <details><summary>Ich kann keine Fotos auswählen – was tun?</summary><p>Passiert nach der Auswahl gar nichts, fehlt meist die Erlaubnis: am iPhone unter Einstellungen → Claude bzw. Safari → Fotos, am Android unter Einstellungen → Apps → Claude bzw. Chrome → Berechtigungen → Fotos und Videos. Fotos, die nur in der Cloud liegen (z. B. Google Fotos, iCloud „Speicher optimieren“), vorher aufs Handy laden. Im normalen Browser über den GitHub-Link klappt es oft auch dann, wenn es in einer App nicht geht.</p></details>
     <details><summary>Wie installiere ich Packer als App?</summary><p>Am iPhone in Safari „Teilen → Zum Home-Bildschirm“, am Android in Chrome „⋮ → App installieren“. Dann hast du die Skifahrerin als Icon auf dem Home-Bildschirm.</p></details>
   </div>
 </section>
@@ -452,13 +450,13 @@ $$('.pick').forEach(l => l.addEventListener('keydown', e => { if (e.key === 'Ent
 const noDir = !('webkitdirectory' in document.createElement('input')) || /iPhone|iPad|iPod/.test(navigator.userAgent);
 const touch = matchMedia('(hover:none)').matches;
 function received(list) {
-  if (!list.length) { toast('Es kamen keine Dateien an. Erlaube der App bzw. dem Browser den Zugriff auf deine Fotos, oder versuch „Dateien wählen“.'); return; }
+  if (!list.length) { toast('Es kamen keine Dateien an. Erlaube der App bzw. dem Browser den Zugriff auf deine Fotos, oder öffne Packer im Browser.'); return; }
   const empty = list.filter(f => f.size === 0 && (isImg(f) || isPdf(f)));
   if (empty.length) toast(empty.length === 1 ? 'Ein Foto kam leer an – es liegt wohl nur in der Cloud. Lade es zuerst aufs Handy herunter.' : empty.length + ' Fotos kamen leer an – sie liegen wohl nur in der Cloud. Lade sie zuerst aufs Handy herunter.');
   const ok = list.filter(f => !empty.includes(f));
   if (ok.length) add(ok);
 }
-for (const id of ['#inP', '#inF', '#inD']) $(id).addEventListener('change', e => { const l = [...(e.target.files || [])]; e.target.value = ''; received(l); });
+for (const id of ['#inF', '#inD']) $(id).addEventListener('change', e => { const l = [...(e.target.files || [])]; e.target.value = ''; received(l); });
 
 const drop = $('#drop');
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
@@ -492,13 +490,9 @@ function setMode(m, quiet) {
   $('#packSet').hidden = m !== 'pack'; $('#shrinkSet').hidden = m !== 'shrink';
   $('#go').textContent = m === 'pack' ? 'Komprimieren' : 'Verkleinern';
   $('#dropTxt').textContent = m === 'pack' ? 'oder auswählen – jede Art von Datei, beliebig viele' : 'oder auswählen – Fotos (JPG, PNG, WebP, HEIC) und PDFs';
-  $('#emptyTxt').textContent = m === 'pack' ? 'Noch nichts ausgewählt. Am Handy öffnet „Fotos wählen“ die Galerie und „Dateien wählen“ den Dateimanager.' : 'Noch nichts ausgewählt. „Fotos wählen“ öffnet direkt deine Galerie, „PDFs & Dateien“ den Dateimanager.';
+  $('#emptyTxt').textContent = m === 'pack' ? 'Noch nichts ausgewählt. Am Handy öffnet „Dateien wählen“ deine Galerie oder den Dateimanager.' : 'Noch nichts ausgewählt. Am Handy kannst du direkt Fotos aus der Galerie nehmen.';
   $('#inF').accept = m === 'shrink' ? 'image/*,application/pdf' : '';
   $('#pickD').hidden = noDir || touch || m === 'shrink';
-  $('#pickP').hidden = m === 'pack' && !touch;
-  $('#pickP').classList.toggle('main', m === 'shrink');
-  $('#pickF').classList.toggle('main', m === 'pack');
-  $('#pickF').textContent = m === 'shrink' ? 'PDFs & Dateien' : 'Dateien wählen';
   if (!quiet) { clearResult(); remember(); try { history.replaceState(null, '', m === 'shrink' ? '#verkleinern' : '#packen'); } catch {} }
   render();
 }
