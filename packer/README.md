@@ -1,13 +1,25 @@
 # Packer
 
-Web-App zum Komprimieren beliebiger Dateien – am PC und am Handy, auch offline.
+Web-App zum Packen und Verkleinern von Dateien – am PC und am Handy, auch offline.
+
+### Modus „Packen“ (verlustfrei)
 
 - **Formate:** ZIP, TAR.GZ und GZ (eine Datei)
 - **Stärke:** Stufe 0 (nur packen) bis 9 (maximal), mit Voreinstellungen Schnell / Ausgewogen / Maximal
 - **Ordner** werden mit ihrer Struktur gepackt (Auswahl oder Drag & Drop am PC)
 - Fotos, Videos, MP3, ZIP usw. werden auf Wunsch nur eingepackt, weil sie sich kaum weiter verkleinern lassen
 - Am Handy: Archiv direkt über „Teilen“ weiterschicken
-- Alles passiert im Browser, keine Datei wird hochgeladen
+
+### Modus „Verkleinern“ (für E-Mails)
+
+- **Bilder** (JPG, PNG, WebP, HEIC): längste Seite begrenzen (800–3840 px), Qualität 30–95 %, speichern als JPG, WebP oder PNG
+- **PDFs**: Seiten neu berechnen mit 100, 150 oder 220 dpi, optional schwarz-weiß. Achtung: Text ist danach nicht mehr markierbar – ideal für Scans
+- Voreinstellungen „Sehr klein“, „Für E-Mail“, „Gute Qualität“
+- Das Original bleibt unverändert; wird die Kopie nicht kleiner, wird das Original behalten
+- Ergebnisse einzeln speichern, als ZIP oder am Handy direkt teilen (Mail, WhatsApp …)
+- Direktlink: `…/packer/#verkleinern`
+
+Alles passiert im Browser, keine Datei wird hochgeladen.
 
 ## Als App installieren
 
@@ -17,7 +29,7 @@ Web-App zum Komprimieren beliebiger Dateien – am PC und am Handy, auch offline
 
 ## Technik
 
-Eine einzige `index.html`, die Kompression macht [fflate](https://github.com/101arrowz/fflate) 0.8.2 (MIT-Lizenz), direkt eingebettet.
+Eine einzige `index.html`; die Kompression macht [fflate](https://github.com/101arrowz/fflate) 0.8.2 (MIT-Lizenz), direkt eingebettet. PDFs liest [pdf.js](https://github.com/mozilla/pdf.js) 3.11.174 (Apache-2.0) im Ordner `pdfjs/`.
 `sw.js` speichert die App für den Offline-Betrieb.
 
 Grenzen: Das fertige Archiv entsteht im Arbeitsspeicher, also am Handy besser unter ~1,5 GB bleiben. Einzelne Dateien in ZIP höchstens 4 GB (kein ZIP64). Passwortschutz gibt es nicht.

@@ -1,7 +1,7 @@
 {
   "name": "Packer – Dateien komprimieren",
   "short_name": "Packer",
-  "description": "Beliebige Dateien als ZIP, TAR.GZ oder GZ komprimieren – direkt im Browser.",
+  "description": "Dateien als ZIP, TAR.GZ oder GZ packen und Bilder oder PDFs verkleinern – direkt im Browser.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

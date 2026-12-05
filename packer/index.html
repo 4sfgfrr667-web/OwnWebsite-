@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Packer – Dateien komprimieren</title>
 <meta name="theme-color" content="#06222e">
-<meta name="description" content="Beliebige Dateien als ZIP, TAR.GZ oder GZ komprimieren – direkt im Browser, nichts wird hochgeladen.">
+<meta name="description" content="Dateien als ZIP, TAR.GZ oder GZ packen und Bilder oder PDFs für die Mail verkleinern – direkt im Browser, nichts wird hochgeladen.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -24,29 +24,40 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-h1,h2,.big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500;line-height:1.05;text-wrap:balance;margin:0}
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500;line-height:1.05;text-wrap:balance;margin:0}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .mute{color:var(--mute)}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.top{padding:clamp(20px,3vw,36px) max(5vw,16px) 8px;max-width:1240px;margin:auto;display:flex;align-items:center;gap:14px}
+.top{padding:clamp(20px,3vw,36px) max(5vw,16px) 8px;max-width:1240px;margin:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .top svg{width:44px;height:44px;flex:none}
 .top h1{font-size:clamp(28px,4vw,40px)}
 .top p{margin:2px 0 0;font-size:15px}
+.modes{max-width:1240px;margin:auto;padding:10px max(5vw,16px) 0}
+.modes .seg{max-width:560px}
+.modes .seg button{min-height:52px;font-size:16px;line-height:1.2}
+.modes .seg small{display:block;font-weight:400;font-size:13px;opacity:.8}
 </style>
 <header class="top">
   <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#06222e"/><rect x="16" y="13" width="32" height="7" rx="2" fill="#ff2e7e"/><path d="M32 22v9m-6-5 6 6 6-6" stroke="#dff1f7" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="36" width="24" height="16" rx="3" fill="#dff1f7"/><path d="M32 36v16" stroke="#06222e" stroke-width="3" stroke-dasharray="3 2"/></svg>
-  <div><h1>Packer</h1><p class="mute">Dateien komprimieren und als ZIP packen – alles bleibt auf deinem Gerät.</p></div>
+  <div><h1>Packer</h1><p class="mute" id="sub">Dateien packen oder Bilder und PDFs verkleinern – alles bleibt auf deinem Gerät.</p></div>
 </header>
+<nav class="modes" aria-label="Modus">
+  <div class="seg two" role="group">
+    <button type="button" data-m="pack" aria-pressed="true">Packen<small>ZIP · TAR.GZ · GZ, verlustfrei</small></button>
+    <button type="button" data-m="shrink" aria-pressed="false">Verkleinern<small>Bilder &amp; PDFs für die Mail</small></button>
+  </div>
+</nav>
 
 <style>
-.wrap{max-width:1240px;margin:auto;padding:12px max(5vw,16px) 40px;display:grid;gap:20px}
+.wrap{max-width:1240px;margin:auto;padding:16px max(5vw,16px) 40px;display:grid;gap:20px}
 @media(min-width:900px){.wrap{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:16px}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,24px)}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:22px 16px;text-align:center;transition:border-color .2s,background .2s}
@@ -69,7 +80,8 @@ button{cursor:pointer}
 .list .sz{flex:none;font-variant-numeric:tabular-nums;font-size:14px;color:var(--mute);white-space:nowrap}
 .list .x{flex:none;width:40px;height:40px;border-radius:10px;border:0;background:none;font-size:22px;line-height:1;color:var(--mute)}
 .list .x:hover{background:var(--soft);color:var(--ink)}
-.list .tag{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px}
+.tag{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px;white-space:nowrap}
+.tag.off{border-style:dashed}
 .empty{padding:18px 4px;color:var(--mute);font-size:15px}
 .linkbtn{border:0;background:none;color:var(--mute);text-decoration:underline;padding:8px 0;font-size:15px}
 </style>
@@ -78,7 +90,7 @@ button{cursor:pointer}
   <div class="drop" id="drop">
     <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="10" y="30" width="52" height="34" rx="6" fill="#ff2e7e" opacity=".18"/><rect x="10" y="30" width="52" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10 40h52" stroke="currentColor" stroke-width="3"/><path d="M36 6v24m-9-9 9 9 9-9" stroke="#ff2e7e" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <h2><span class="dsk">Dateien hier ablegen</span><span class="tch">Dateien hinzufügen</span></h2>
-    <div class="mute">oder auswählen – jede Art von Datei, beliebig viele</div>
+    <div class="mute" id="dropTxt">oder auswählen – jede Art von Datei, beliebig viele</div>
     <div class="btns">
       <button class="btn main" id="pickF" type="button">Dateien wählen</button>
       <button class="btn" id="pickD" type="button">Ordner wählen</button>
@@ -88,21 +100,23 @@ button{cursor:pointer}
   </div>
   <div class="lh"><h2 id="cnt">Keine Dateien</h2><span class="mute" id="tot"></span></div>
   <ul class="list" id="list"></ul>
-  <div id="emptyTxt" class="empty">Noch nichts ausgewählt. Am Handy öffnet „Dateien wählen“ deine Galerie oder den Dateimanager.</div>
+  <div id="emptyTxt" class="empty"></div>
   <button class="linkbtn" id="clear" type="button" hidden>Alle entfernen</button>
 </section>
 
 <style>
 .side{display:grid;gap:20px}
 .side h2{font-size:22px;margin-bottom:12px}
+.side h3{font-size:18px;margin:22px 0 10px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:5px}
+.seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .seg button{min-height:46px;border:0;border-radius:10px;background:none;font-weight:600}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .seg button:disabled{opacity:.4;cursor:not-allowed}
 .hint{font-size:14px;color:var(--mute);margin:8px 0 0}
 .lvl{margin-top:20px}
 .lvl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.lvl b{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:20px}
+.lvl b{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:20px;white-space:nowrap}
 input[type=range]{width:100%;height:44px;accent-color:var(--pink);margin:4px 0 0}
 .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-4px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -111,8 +125,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--pink);margin:4px 0 0
 .field{margin-top:18px}
 .field label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
 .field .in{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--soft);overflow:hidden}
-.field input{flex:1;border:0;background:none;padding:12px;font-size:16px;min-height:48px}
-.field input:focus{outline:none}.field .in:focus-within{outline:3px solid var(--pink);outline-offset:1px}
+.field input,.field select{flex:1;border:0;background:none;padding:12px;font-size:16px;min-height:48px}
+.field select{appearance:auto}
+.field input:focus,.field select:focus{outline:none}.field .in:focus-within{outline:3px solid var(--pink);outline-offset:1px}
 .field .suf{padding:0 12px;color:var(--mute);white-space:nowrap}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:15px;cursor:pointer}
 .chk input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--pink);flex:none}
@@ -122,39 +137,87 @@ input[type=range]{width:100%;height:44px;accent-color:var(--pink);margin:4px 0 0
 .prog .bar i{display:block;height:100%;width:0;background:var(--pink);transition:width .15s}
 .prog .row{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-top:6px}
 .warn{margin-top:12px;font-size:14px;border-left:3px solid var(--pink);padding:6px 10px;background:var(--soft);border-radius:0 8px 8px 0}
+.sep{border:0;border-top:1px solid var(--line);margin:22px 0 0}
 </style>
 <div class="side">
 <section class="card" aria-label="Einstellungen">
-  <h2>Einstellungen</h2>
-  <div class="seg" role="group" aria-label="Format">
-    <button type="button" data-f="zip" aria-pressed="true">ZIP</button>
-    <button type="button" data-f="tgz" aria-pressed="false">TAR.GZ</button>
-    <button type="button" data-f="gz" aria-pressed="false">GZ</button>
-  </div>
-  <p class="hint" id="fmtHint">ZIP öffnet sich überall – Windows, Mac, iPhone und Android.</p>
-
-  <div class="lvl">
-    <div class="row"><label for="lvl" style="font-weight:600">Kompressionsstärke</label><b id="lvlTxt">6 · Ausgewogen</b></div>
-    <input type="range" id="lvl" min="0" max="9" step="1" value="6" aria-describedby="lvlHint">
-    <div class="ticks"><span>0 nur packen</span><span>9 maximal</span></div>
-    <div class="chips" role="group" aria-label="Voreinstellungen">
-      <button type="button" data-l="1">Schnell</button>
-      <button type="button" data-l="6">Ausgewogen</button>
-      <button type="button" data-l="9">Maximal</button>
+  <div id="packSet">
+    <h2>Packen</h2>
+    <div class="seg" role="group" aria-label="Format">
+      <button type="button" data-f="zip" aria-pressed="true">ZIP</button>
+      <button type="button" data-f="tgz" aria-pressed="false">TAR.GZ</button>
+      <button type="button" data-f="gz" aria-pressed="false">GZ</button>
     </div>
-    <p class="hint" id="lvlHint"></p>
+    <p class="hint" id="fmtHint"></p>
+    <div class="lvl">
+      <div class="row"><label for="lvl" style="font-weight:600">Kompressionsstärke</label><b id="lvlTxt">6 · Ausgewogen</b></div>
+      <input type="range" id="lvl" min="0" max="9" step="1" value="6" aria-describedby="lvlHint">
+      <div class="ticks"><span>0 nur packen</span><span>9 maximal</span></div>
+      <div class="chips" role="group" aria-label="Voreinstellungen">
+        <button type="button" data-l="1">Schnell</button>
+        <button type="button" data-l="6">Ausgewogen</button>
+        <button type="button" data-l="9">Maximal</button>
+      </div>
+      <p class="hint" id="lvlHint"></p>
+    </div>
+    <div class="field">
+      <label for="name">Name des Archivs</label>
+      <div class="in"><input id="name" autocomplete="off" spellcheck="false" placeholder="Archiv"><span class="suf" id="suf">.zip</span></div>
+    </div>
+    <label class="chk" id="skipRow"><input type="checkbox" id="skip" checked><span>Schon komprimierte Dateien (Fotos, Videos, MP3, ZIP …) nur einpacken – spart viel Zeit, kostet kaum Platz</span></label>
+    <p class="hint">Verlustfrei: Nach dem Entpacken ist jede Datei wieder exakt gleich.</p>
   </div>
 
-  <div class="field">
-    <label for="name">Name des Archivs</label>
-    <div class="in"><input id="name" autocomplete="off" spellcheck="false" placeholder="Archiv"><span class="suf" id="suf">.zip</span></div>
+  <div id="shrinkSet" hidden>
+    <h2>Verkleinern</h2>
+    <div class="chips" role="group" aria-label="Voreinstellungen" style="margin-top:0">
+      <button type="button" data-p="small">Sehr klein</button>
+      <button type="button" data-p="mail">Für E-Mail</button>
+      <button type="button" data-p="good">Gute Qualität</button>
+    </div>
+    <div class="lvl">
+      <div class="row"><label for="q" style="font-weight:600">Qualität</label><b id="qTxt">80 %</b></div>
+      <input type="range" id="q" min="30" max="95" step="5" value="80" aria-describedby="qHint">
+      <div class="ticks"><span>kleiner</span><span>schöner</span></div>
+      <p class="hint" id="qHint">Ab etwa 75 % sieht man am Handy-Bildschirm kaum einen Unterschied.</p>
+    </div>
+
+    <h3>Bilder</h3>
+    <div class="field" style="margin-top:0">
+      <label for="edge">Längste Seite höchstens</label>
+      <div class="in"><select id="edge">
+        <option value="800">800 Pixel – Vorschau</option>
+        <option value="1280">1280 Pixel – Handy</option>
+        <option value="1600">1600 Pixel – E-Mail</option>
+        <option value="1920">1920 Pixel – Full HD</option>
+        <option value="2560">2560 Pixel – großer Bildschirm</option>
+        <option value="3840">3840 Pixel – 4K / Druck</option>
+        <option value="0">Pixel nicht ändern</option>
+      </select></div>
+    </div>
+    <div class="field">
+      <label>Speichern als</label>
+      <div class="seg" role="group" aria-label="Bildformat">
+        <button type="button" data-i="jpeg" aria-pressed="true">JPG</button>
+        <button type="button" data-i="webp" aria-pressed="false">WebP</button>
+        <button type="button" data-i="png" aria-pressed="false">PNG</button>
+      </div>
+      <p class="hint" id="iHint"></p>
+    </div>
+
+    <h3>PDFs</h3>
+    <div class="seg" role="group" aria-label="PDF-Auflösung">
+      <button type="button" data-d="100" aria-pressed="false">100 dpi</button>
+      <button type="button" data-d="150" aria-pressed="true">150 dpi</button>
+      <button type="button" data-d="220" aria-pressed="false">220 dpi</button>
+    </div>
+    <p class="hint" id="dHint"></p>
+    <label class="chk"><input type="checkbox" id="gray"><span>Schwarz-weiß (Graustufen) – ideal für gescannte Briefe und Formulare</span></label>
+    <div class="warn">Die PDF-Seiten werden dabei zu Bildern. Der Text sieht gleich aus, lässt sich danach aber nicht mehr markieren oder durchsuchen. Am meisten bringt das bei Scans und Foto-PDFs.</div>
+    <p class="hint">Dein Original bleibt immer unverändert – du bekommst eine verkleinerte Kopie. Wird sie nicht kleiner, behält Packer das Original.</p>
   </div>
 
-  <label class="chk" id="skipRow"><input type="checkbox" id="skip" checked><span>Schon komprimierte Dateien (Fotos, Videos, MP3, ZIP …) nur einpacken – spart viel Zeit, kostet kaum Platz</span></label>
-
-  <div class="go">
-    <button class="btn main wide" id="go" type="button" disabled>Komprimieren</button>
-  </div>
+  <div class="go"><button class="btn main wide" id="go" type="button" disabled>Komprimieren</button></div>
   <div class="prog" id="prog" hidden>
     <div class="bar"><i id="pbar"></i></div>
     <div class="row"><span id="ptxt">0 %</span><button class="linkbtn" id="cancel" type="button" style="padding:0">Abbrechen</button></div>
@@ -172,8 +235,13 @@ input[type=range]{width:100%;height:44px;accent-color:var(--pink);margin:4px 0 0
 .bars .t i.o{background:var(--pink);transition:width .9s cubic-bezier(.2,.8,.2,1)}
 .bars b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .res .btns{justify-content:stretch}
-.res .btns .btn{flex:1 1 140px}
+.res .btns .btn{flex:1 1 130px}
 .fn{font-size:15px;overflow-wrap:anywhere}
+.outs{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line);max-height:min(46vh,420px);overflow:auto}
+.outs li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 2px;border-bottom:1px solid var(--line);align-items:center}
+.outs .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600}
+.outs .det{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;grid-column:1}
+.outs .sv{grid-row:1/3;grid-column:2;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:14px;font-weight:600}
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;max-width:min(92vw,520px);box-shadow:0 6px 24px #0004;z-index:9}
 </style>
 <section class="card res" id="res" hidden aria-live="polite">
@@ -184,11 +252,14 @@ input[type=range]{width:100%;height:44px;accent-color:var(--pink);margin:4px 0 0
     <div class="r"><span>Vorher</span><div class="t"><i style="width:100%"></i></div><b id="bA"></b></div>
     <div class="r"><span>Nachher</span><div class="t"><i class="o" id="bBar" style="width:100%"></i></div><b id="bB"></b></div>
   </div>
-  <div class="fn"><span class="mute">Datei:</span> <b id="outName"></b> <span class="mute" id="outTime"></span></div>
+  <div class="fn" id="fnRow"><span class="mute">Datei:</span> <b id="outName"></b> <span class="mute" id="outTime"></span></div>
+  <ul class="outs" id="outs" hidden></ul>
   <div class="btns">
     <button class="btn main" id="save" type="button">Speichern</button>
     <button class="btn" id="share" type="button" hidden>Teilen</button>
+    <button class="btn" id="asZip" type="button" hidden>Als ZIP</button>
   </div>
+  <p class="hint" id="resHint"></p>
 </section>
 </div>
 </main>
@@ -198,7 +269,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--pink);margin:4px 0 0
 .foot p{margin:4px 0;max-width:70ch}
 </style>
 <footer class="foot">
-  <p>Die Komprimierung läuft komplett in deinem Browser. Keine Datei verlässt dein Gerät.</p>
+  <p>Alles läuft in deinem Browser. Keine Datei verlässt dein Gerät.</p>
   <p id="installTip">Als App installieren: am iPhone in Safari „Teilen → Zum Home-Bildschirm“, am Android in Chrome „⋮ → App installieren“. Danach funktioniert Packer auch offline.</p>
 </footer>
 <div class="toast" id="toast" hidden role="status"></div>
@@ -208,28 +279,46 @@ input[type=range]{width:100%;height:44px;accent-color:var(--pink);margin:4px 0 0
 <script>
 {
 const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
 const enc = new TextEncoder();
 const framed = (() => { try { return self !== top; } catch { return true; } })();
 const STORED = /\.(jpe?g|png|gif|webp|heic|heif|avif|mp4|m4v|mov|mkv|webm|avi|3gp|mp3|m4a|aac|ogg|oga|opus|flac|zip|gz|tgz|bz2|xz|7z|rar|zst|lz4|docx|xlsx|pptx|odt|ods|odp|epub|apk|aab|ipa|jar|woff2?)$/i;
+const IMG = /\.(jpe?g|png|webp|bmp|heic|heif|avif|tiff?)$/i;
+const isImg = f => IMG.test(f.name) || (/^image\//.test(f.type) && !/gif|svg/.test(f.type));
+const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
 const LV = ['Nur packen','Sehr schnell','Schnell','Schnell','Ausgewogen','Ausgewogen','Ausgewogen','Stark','Stark','Maximal'];
 const LH = l => l === 0 ? 'Keine Kompression: Dateien werden nur zusammengepackt. Am schnellsten.' :
   l <= 3 ? 'Schnell fertig, etwas größere Datei. Gut für viele oder große Dateien am Handy.' :
   l <= 6 ? 'Guter Kompromiss aus Tempo und Größe. Für die meisten Fälle richtig.' :
   'Kleinste Datei, dauert spürbar länger. Bringt bei Text, Tabellen und Code am meisten.';
+const PRE = { small: { q: 65, edge: 1280, dpi: 100 }, mail: { q: 75, edge: 1600, dpi: 150 }, good: { q: 85, edge: 2560, dpi: 220 } };
+const webpOK = (() => { try { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL('image/webp').startsWith('data:image/webp'); } catch { return false; } })();
 
-let items = [], fmt = 'zip', level = 6, busy = false, cancel = false, result = null, dl = null;
+let items = [], mode = 'pack', fmt = 'zip', level = 6, busy = false, cancel = false, result = null, dl = null;
+let sh = { q: 75, edge: 1600, ifmt: 'jpeg', dpi: 150, gray: false };
 
 const nf = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 const size = b => b < 1024 ? b + ' B' : b < 1048576 ? nf.format(b / 1024) + ' KB' : b < 1073741824 ? nf.format(b / 1048576) + ' MB' : nf.format(b / 1073741824) + ' GB';
 const total = () => items.reduce((s, i) => s + i.file.size, 0);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ext = p => { const m = /\.([^./]{1,5})$/.exec(p); return m ? m[1] : ''; };
+const base = n => { const e = ext(n); return e ? n.slice(0, -e.length - 1) : n; };
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 let toastT;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 4000); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 4500); }
 
-try { const s = JSON.parse(localStorage.getItem('packer') || '{}'); if (s.level >= 0 && s.level <= 9) level = s.level; if (['zip', 'tgz', 'gz'].includes(s.fmt)) fmt = s.fmt; if (typeof s.skip === 'boolean') $('#skip').checked = s.skip; } catch {}
-const remember = () => { try { localStorage.setItem('packer', JSON.stringify({ level, fmt, skip: $('#skip').checked })); } catch {} };
+try {
+  const s = JSON.parse(localStorage.getItem('packer') || '{}');
+  if (s.level >= 0 && s.level <= 9) level = s.level;
+  if (['zip', 'tgz', 'gz'].includes(s.fmt)) fmt = s.fmt;
+  if (typeof s.skip === 'boolean') $('#skip').checked = s.skip;
+  if (s.sh && typeof s.sh === 'object') sh = { ...sh, ...s.sh };
+  if (s.mode === 'shrink') mode = 'shrink';
+} catch {}
+if (location.hash === '#verkleinern') mode = 'shrink'; else if (location.hash === '#packen') mode = 'pack';
+if (!webpOK && sh.ifmt === 'webp') sh.ifmt = 'jpeg';
+const remember = () => { try { localStorage.setItem('packer', JSON.stringify({ level, fmt, mode, sh, skip: $('#skip').checked })); } catch {} };
+const clearResult = () => { result = null; $('#res').hidden = true; };
 
 /* ---------- Dateien ---------- */
 let nameTouched = false;
@@ -237,10 +326,10 @@ function add(list) {
   const seen = new Set(items.map(i => i.path));
   for (const file of list) {
     let path = (file.webkitRelativePath || file.relPath || file.name).replace(/^\/+/, '');
-    if (seen.has(path)) { const e = ext(path), base = e ? path.slice(0, -e.length - 1) : path; let n = 2; while (seen.has(path = base + ' (' + n + ')' + (e ? '.' + e : ''))) n++; }
+    if (seen.has(path)) { const e = ext(path), b = e ? path.slice(0, -e.length - 1) : path; let n = 2; while (seen.has(path = b + ' (' + n + ')' + (e ? '.' + e : ''))) n++; }
     seen.add(path); items.push({ file, path });
   }
-  result = null; $('#res').hidden = true;
+  clearResult();
   if (!nameTouched) $('#name').value = autoName();
   render();
 }
@@ -248,30 +337,34 @@ function autoName() {
   if (!items.length) return '';
   const tops = new Set(items.map(i => i.path.includes('/') ? i.path.split('/')[0] : null));
   if (tops.size === 1 && !tops.has(null)) return [...tops][0];
-  if (items.length === 1) { const n = items[0].file.name, e = ext(n); return e ? n.slice(0, -e.length - 1) : n; }
+  if (items.length === 1) return base(items[0].file.name);
   return 'Archiv ' + today();
 }
+function tagFor(it) {
+  if (mode === 'shrink') return isPdf(it.file) ? '<span class="tag">PDF</span>' : isImg(it.file) ? '<span class="tag">Bild</span>' : '<span class="tag off">wird übersprungen</span>';
+  return $('#skip').checked && fmt === 'zip' && level > 0 && STORED.test(it.path) ? '<span class="tag">nur packen</span>' : '';
+}
+const usable = () => mode === 'pack' ? items : items.filter(i => isImg(i.file) || isPdf(i.file));
 function render() {
   const n = items.length;
   $('#cnt').textContent = n === 0 ? 'Keine Dateien' : n === 1 ? '1 Datei' : n.toLocaleString('de-DE') + ' Dateien';
   $('#tot').textContent = n ? size(total()) : '';
   $('#emptyTxt').hidden = n > 0; $('#clear').hidden = n === 0;
-  const skip = $('#skip').checked && fmt === 'zip';
   const shown = items.slice(0, 400);
-  $('#list').innerHTML = shown.map((it, i) => `<li><span class="ext">${esc(ext(it.path) || '–')}</span><span class="nm" title="${esc(it.path)}">${esc(it.path)}${skip && level > 0 && STORED.test(it.path) ? '<span class="tag">nur packen</span>' : ''}</span><span class="sz">${size(it.file.size)}</span><button class="x" type="button" data-i="${i}" aria-label="${esc(it.path)} entfernen">×</button></li>`).join('') +
+  $('#list').innerHTML = shown.map((it, i) => `<li><span class="ext">${esc(ext(it.path) || '–')}</span><span class="nm" title="${esc(it.path)}">${esc(it.path)}${tagFor(it)}</span><span class="sz">${size(it.file.size)}</span><button class="x" type="button" data-i="${i}" aria-label="${esc(it.path)} entfernen">×</button></li>`).join('') +
     (n > 400 ? `<li class="mute" style="justify-content:center">… und ${(n - 400).toLocaleString('de-DE')} weitere</li>` : '');
   if (fmt === 'gz' && n > 1) setFmt('tgz', true);
-  document.querySelector('[data-f=gz]').disabled = n > 1;
-  $('#go').disabled = busy || n === 0;
+  $('[data-f=gz]').disabled = n > 1;
+  $('#go').disabled = busy || usable().length === 0;
   const w = $('#warn'), t = total();
-  w.hidden = !(t > 1.5 * 1073741824);
+  w.hidden = !(mode === 'pack' && t > 1.5 * 1073741824);
   w.textContent = 'Über 1,5 GB: Das Archiv entsteht im Arbeitsspeicher. Am Handy kann das zu viel werden – lieber in mehreren Teilen packen.';
 }
-$('#list').addEventListener('click', e => { const b = e.target.closest('.x'); if (!b || busy) return; items.splice(+b.dataset.i, 1); if (!nameTouched) $('#name').value = autoName(); render(); });
-$('#clear').addEventListener('click', () => { if (busy) return; items = []; nameTouched = false; $('#name').value = ''; $('#res').hidden = true; render(); });
+$('#list').addEventListener('click', e => { const b = e.target.closest('.x'); if (!b || busy) return; items.splice(+b.dataset.i, 1); clearResult(); if (!nameTouched) $('#name').value = autoName(); render(); });
+$('#clear').addEventListener('click', () => { if (busy) return; items = []; nameTouched = false; $('#name').value = ''; clearResult(); render(); });
 $('#pickF').addEventListener('click', () => $('#inF').click());
 $('#pickD').addEventListener('click', () => $('#inD').click());
-if (!('webkitdirectory' in document.createElement('input')) || /iPhone|iPad|iPod/.test(navigator.userAgent)) $('#pickD').hidden = true;
+const noDir = !('webkitdirectory' in document.createElement('input')) || /iPhone|iPad|iPod/.test(navigator.userAgent);
 for (const id of ['#inF', '#inD']) $(id).addEventListener('change', e => { add([...e.target.files]); e.target.value = ''; });
 
 const drop = $('#drop');
@@ -294,40 +387,78 @@ drop.addEventListener('drop', async e => {
 window.addEventListener('dragover', e => e.preventDefault());
 window.addEventListener('drop', e => e.preventDefault());
 
-/* ---------- Einstellungen ---------- */
+/* ---------- Modus ---------- */
+function setMode(m, quiet) {
+  mode = m;
+  $$('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  $('#packSet').hidden = m !== 'pack'; $('#shrinkSet').hidden = m !== 'shrink';
+  $('#go').textContent = m === 'pack' ? 'Komprimieren' : 'Verkleinern';
+  $('#dropTxt').textContent = m === 'pack' ? 'oder auswählen – jede Art von Datei, beliebig viele' : 'oder auswählen – Fotos (JPG, PNG, WebP, HEIC) und PDFs';
+  $('#emptyTxt').textContent = m === 'pack' ? 'Noch nichts ausgewählt. Am Handy öffnet „Dateien wählen“ deine Galerie oder den Dateimanager.' : 'Noch nichts ausgewählt. Am Handy kannst du direkt Fotos aus der Galerie nehmen.';
+  $('#inF').accept = m === 'shrink' ? 'image/*,application/pdf,.pdf,.heic,.heif' : '';
+  $('#pickD').hidden = noDir || m === 'shrink';
+  if (!quiet) { clearResult(); remember(); try { history.replaceState(null, '', m === 'shrink' ? '#verkleinern' : '#packen'); } catch {} }
+  render();
+}
+$$('[data-m]').forEach(b => b.addEventListener('click', () => !busy && setMode(b.dataset.m)));
+
+/* ---------- Einstellungen Packen ---------- */
 const HINT = { zip: 'ZIP öffnet sich überall – Windows, Mac, iPhone und Android.', tgz: 'TAR.GZ komprimiert alles in einem Stück und wird oft etwas kleiner. Üblich unter Linux und macOS.', gz: 'GZ komprimiert genau eine Datei, ohne Ordner. Für mehrere Dateien TAR.GZ nehmen.' };
 function setFmt(f, quiet) {
   fmt = f;
-  document.querySelectorAll('[data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f));
+  $$('[data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f));
   $('#fmtHint').textContent = HINT[f] + (framed && f !== 'zip' ? ' In der Claude-Vorschau lässt sich nur ZIP speichern – öffne die App direkt für alle Formate.' : '');
   $('#suf').textContent = f === 'zip' ? '.zip' : f === 'tgz' ? '.tar.gz' : '.gz';
   $('#skipRow').hidden = f !== 'zip';
-  if (!quiet) { remember(); result = null; $('#res').hidden = true; }
+  if (!quiet) { remember(); clearResult(); }
   render();
 }
-document.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => !busy && setFmt(b.dataset.f)));
+$$('[data-f]').forEach(b => b.addEventListener('click', () => !busy && setFmt(b.dataset.f)));
 function setLevel(l) {
   level = l; $('#lvl').value = l;
   $('#lvlTxt').textContent = l + ' · ' + LV[l];
   $('#lvlHint').textContent = LH(l);
-  document.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l));
+  $$('[data-l]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l));
   remember(); render();
 }
 $('#lvl').addEventListener('input', e => setLevel(+e.target.value));
-document.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => setLevel(+b.dataset.l)));
+$$('[data-l]').forEach(b => b.addEventListener('click', () => setLevel(+b.dataset.l)));
 $('#skip').addEventListener('change', () => { remember(); render(); });
 $('#name').addEventListener('input', () => nameTouched = true);
 
-/* ---------- Komprimieren ---------- */
-let doneBytes = 0, allBytes = 1, lastYield = 0;
+/* ---------- Einstellungen Verkleinern ---------- */
+const IH = { jpeg: 'JPG öffnet jedes Gerät und jedes Mailprogramm. Durchsichtige Stellen werden weiß.', webp: 'WebP wird bei gleicher Qualität etwa ein Viertel kleiner. Ältere Programme können es manchmal nicht öffnen.', png: 'PNG ist verlustfrei – gut für Screenshots mit Schrift, bei Fotos aber groß. Hier zählt nur die Pixelgröße, nicht die Qualität.' };
+const DH = { 100: '100 dpi: zum Lesen am Bildschirm, sehr klein.', 150: '150 dpi: gut lesbar und druckbar – der übliche Wert für E-Mails.', 220: '220 dpi: feine Schrift und Details bleiben scharf, größere Datei.' };
+function shUI() {
+  $('#q').value = sh.q; $('#qTxt').textContent = sh.q + ' %';
+  $('#edge').value = String(sh.edge);
+  $$('[data-i]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.i === sh.ifmt); if (b.dataset.i === 'webp') b.disabled = !webpOK; });
+  $('#iHint').textContent = IH[sh.ifmt] + (!webpOK ? ' (WebP kann dieser Browser nicht speichern.)' : '');
+  $$('[data-d]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.d === sh.dpi));
+  $('#dHint').textContent = DH[sh.dpi];
+  $('#gray').checked = sh.gray;
+  $$('[data-p]').forEach(b => { const p = PRE[b.dataset.p]; b.setAttribute('aria-pressed', p.q === sh.q && p.edge === sh.edge && p.dpi === sh.dpi); });
+}
+const shSet = patch => { Object.assign(sh, patch); shUI(); remember(); clearResult(); };
+$$('[data-p]').forEach(b => b.addEventListener('click', () => shSet({ ...PRE[b.dataset.p] })));
+$('#q').addEventListener('input', e => shSet({ q: +e.target.value }));
+$('#edge').addEventListener('change', e => shSet({ edge: +e.target.value }));
+$$('[data-i]').forEach(b => b.addEventListener('click', () => shSet({ ifmt: b.dataset.i })));
+$$('[data-d]').forEach(b => b.addEventListener('click', () => shSet({ dpi: +b.dataset.d })));
+$('#gray').addEventListener('change', e => shSet({ gray: e.target.checked }));
+
+/* ---------- Fortschritt ---------- */
+let doneBytes = 0, allBytes = 1, lastYield = 0, pLabel = '';
 const yieldNow = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
-async function tick() {
-  if (performance.now() - lastYield < 40) return;
-  const p = Math.min(100, doneBytes / allBytes * 100);
-  $('#pbar').style.width = p + '%';
-  $('#ptxt').textContent = Math.floor(p) + ' % · ' + size(doneBytes) + ' von ' + size(allBytes);
+function showProg(p, txt) { $('#pbar').style.width = Math.min(100, p) + '%'; $('#ptxt').textContent = txt; }
+async function tick(force) {
+  if (!force && performance.now() - lastYield < 40) return;
+  const p = doneBytes / allBytes * 100;
+  showProg(p, Math.floor(p) + ' % · ' + size(doneBytes) + ' von ' + size(allBytes));
   await yieldNow(); lastYield = performance.now();
 }
+
+/* ---------- Packen ---------- */
 async function feed(file, push) {
   const N = 1 << 20, sz = file.size; let off = 0;
   if (sz === 0) { push(new Uint8Array(0), true); return; }
@@ -338,13 +469,11 @@ async function feed(file, push) {
     off += buf.length; push(buf, off >= sz); doneBytes += buf.length; await tick();
   }
 }
-async function makeZip() {
+async function makeZip(list, lvlFor) {
   const out = []; let err = null;
   const zip = new fflate.Zip((e, d) => { if (e) err = e; else out.push(d); });
-  const skip = $('#skip').checked;
-  for (const it of items) {
-    const lvl = skip && STORED.test(it.path) ? 0 : level;
-    const mtime = it.file.lastModified || Date.now();
+  for (const it of list) {
+    const lvl = lvlFor(it), mtime = it.file.lastModified || Date.now();
     const f = lvl === 0 ? new fflate.ZipPassThrough(it.path) : new fflate.ZipDeflate(it.path, { level: lvl, mtime });
     if (lvl === 0) f.mtime = mtime;
     zip.add(f);
@@ -367,8 +496,7 @@ function tarHead(name, sz, mtime, type) {
 }
 const pad512 = n => new Uint8Array((512 - n % 512) % 512);
 function tarHeaders(path, sz, mtime) {
-  const bytes = enc.encode(path);
-  if (bytes.length <= 100 && /^[\x20-\x7e]*$/.test(path)) return [tarHead(path, sz, mtime, '0')];
+  if (enc.encode(path).length <= 100 && /^[\x20-\x7e]*$/.test(path)) return [tarHead(path, sz, mtime, '0')];
   const kv = 'path=' + path, b = enc.encode(' ' + kv + '\n').length;
   let n = b; for (;;) { const t = b + String(n).length; if (t === n) break; n = t; }
   const pax = enc.encode(n + ' ' + kv + '\n');
@@ -398,16 +526,145 @@ function outName() {
   if (fmt === 'gz') return items[0].file.name + '.gz';
   return raw + (fmt === 'zip' ? '.zip' : '.tar.gz');
 }
-$('#go').addEventListener('click', async () => {
-  if (busy || !items.length) return;
-  if (framed && fmt !== 'zip') { toast('In der Claude-Vorschau geht nur ZIP. Öffne die App direkt für TAR.GZ und GZ.'); }
-  busy = true; cancel = false; result = null; $('#res').hidden = true;
-  $('#go').disabled = true; $('#go').textContent = 'Komprimiere …'; $('#prog').hidden = false; $('#pbar').style.width = '0';
-  doneBytes = 0; allBytes = Math.max(1, total()); lastYield = 0;
-  const t0 = performance.now();
+async function runPack() {
+  doneBytes = 0; allBytes = Math.max(1, total());
+  const skip = $('#skip').checked;
+  const blob = fmt === 'zip' ? await makeZip(items, it => skip && STORED.test(it.path) ? 0 : level) : fmt === 'tgz' ? await makeTgz() : await makeGz();
+  return { kind: 'pack', outs: [{ name: outName(), blob }], before: total() };
+}
+
+/* ---------- Verkleinern: Bilder ---------- */
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const toBlob = (c, type, q) => new Promise((r, j) => c.toBlob(b => b ? r(b) : j(new Error('encode')), type, q));
+async function decodeImg(file) {
+  try { const b = await createImageBitmap(file, { imageOrientation: 'from-image' }); return { src: b, w: b.width, h: b.height, close: () => b.close() }; }
+  catch {
+    const url = URL.createObjectURL(file), img = new Image(); img.src = url;
+    try { await img.decode(); } catch { URL.revokeObjectURL(url); throw new Error('Bildformat wird von diesem Browser nicht unterstützt'); }
+    return { src: img, w: img.naturalWidth, h: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
+  }
+}
+function drawScaled(src, w0, h0, w, h, white) {
+  let cur = src, cw = w0, ch = h0;
+  while (cw / 2 >= w && ch / 2 >= h) {
+    const nw = Math.round(cw / 2), nh = Math.round(ch / 2), c = canvas(nw, nh), x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high'; x.drawImage(cur, 0, 0, nw, nh);
+    if (cur instanceof HTMLCanvasElement) cur.width = cur.height = 0;
+    cur = c; cw = nw; ch = nh;
+  }
+  const c = canvas(w, h), x = c.getContext('2d');
+  if (white) { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); }
+  x.imageSmoothingQuality = 'high'; x.drawImage(cur, 0, 0, w, h);
+  if (cur instanceof HTMLCanvasElement && cur !== c) cur.width = cur.height = 0;
+  return c;
+}
+const MAXA = 16e6; // iPhone-Grenze für Canvas-Fläche
+async function shrinkImage(file) {
+  const im = await decodeImg(file);
   try {
-    const blob = fmt === 'zip' ? await makeZip() : fmt === 'tgz' ? await makeTgz() : await makeGz();
-    result = { blob, name: outName(), before: total(), ms: performance.now() - t0 };
+    let s = sh.edge ? Math.min(1, sh.edge / Math.max(im.w, im.h)) : 1;
+    if (im.w * im.h * s * s > MAXA) s = Math.sqrt(MAXA / (im.w * im.h));
+    const w = Math.max(1, Math.round(im.w * s)), h = Math.max(1, Math.round(im.h * s));
+    const type = 'image/' + sh.ifmt;
+    const c = drawScaled(im.src, im.w, im.h, w, h, sh.ifmt === 'jpeg');
+    const blob = await toBlob(c, type, sh.q / 100);
+    c.width = c.height = 0;
+    const e = sh.ifmt === 'jpeg' ? 'jpg' : sh.ifmt;
+    return { blob, name: base(file.name) + '-klein.' + e, det: `${im.w}×${im.h} → ${w}×${h} px` };
+  } finally { im.close(); }
+}
+
+/* ---------- Verkleinern: PDFs ---------- */
+function loadScript(src) { return new Promise((r, j) => { const s = document.createElement('script'); s.src = src; s.onload = r; s.onerror = () => j(new Error('PDF-Modul konnte nicht geladen werden')); document.head.append(s); }); }
+async function pdfjs() {
+  if (!window.pdfjsLib) {
+    const cdn = window.PACKER_PDFJS_CDN;
+    if (cdn) { await loadScript(cdn + 'pdf.min.js'); await loadScript(cdn + 'pdf.worker.min.js'); }
+    else { await loadScript('pdfjs/pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs/pdf.worker.min.js'; }
+  }
+  return window.pdfjsLib;
+}
+function grayscale(c) {
+  const x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const g = (p[i] * 77 + p[i + 1] * 150 + p[i + 2] * 29) >> 8; p[i] = p[i + 1] = p[i + 2] = g; }
+  x.putImageData(d, 0, 0);
+}
+function buildPdf(pages) {
+  const parts = [], offs = []; let pos = 0;
+  const add = v => { const b = typeof v === 'string' ? enc.encode(v) : v; parts.push(b); pos += b.length; };
+  const obj = (id, ...body) => { offs[id] = pos; add(id + ' 0 obj\n'); body.forEach(add); add('\nendobj\n'); };
+  add('%PDF-1.4\n'); add(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  const n = pages.length;
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Kids [${pages.map((_, i) => (3 + 3 * i) + ' 0 R').join(' ')}] /Count ${n} >>`);
+  pages.forEach((p, i) => {
+    const P = 3 + 3 * i, W = p.pw.toFixed(2), H = p.ph.toFixed(2), cs = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+    obj(P, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${P + 2} 0 R >> >> /Contents ${P + 1} 0 R >>`);
+    obj(P + 1, `<< /Length ${cs.length} >>\nstream\n`, cs, '\nendstream');
+    obj(P + 2, `<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`, p.jpg, '\nendstream');
+  });
+  const xref = pos, cnt = 3 + 3 * n;
+  let s = `xref\n0 ${cnt}\n0000000000 65535 f \n`;
+  for (let i = 1; i < cnt; i++) s += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  add(s + `trailer\n<< /Size ${cnt} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function shrinkPdf(file, onPage) {
+  const lib = await pdfjs();
+  let doc;
+  try { doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise; }
+  catch (e) { throw new Error(e && e.name === 'PasswordException' ? 'PDF ist passwortgeschützt' : 'PDF konnte nicht gelesen werden'); }
+  const pages = [];
+  try {
+    for (let i = 1; i <= doc.numPages; i++) {
+      if (cancel) throw new Error('cancel');
+      const pg = await doc.getPage(i), v1 = pg.getViewport({ scale: 1 });
+      let sc = sh.dpi / 72; if (v1.width * v1.height * sc * sc > MAXA) sc = Math.sqrt(MAXA / (v1.width * v1.height));
+      const vp = pg.getViewport({ scale: sc }), c = canvas(Math.ceil(vp.width), Math.ceil(vp.height)), x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: x, viewport: vp, annotationMode: lib.AnnotationMode ? lib.AnnotationMode.ENABLE_STORAGE : undefined }).promise;
+      if (sh.gray) grayscale(c);
+      const jpg = new Uint8Array(await (await toBlob(c, 'image/jpeg', sh.q / 100)).arrayBuffer());
+      pages.push({ jpg, w: c.width, h: c.height, pw: v1.width, ph: v1.height });
+      c.width = c.height = 0; pg.cleanup();
+      await onPage(i, doc.numPages);
+    }
+    return { blob: buildPdf(pages), name: base(file.name) + '-klein.pdf', det: `${doc.numPages} ${doc.numPages === 1 ? 'Seite' : 'Seiten'} · ${sh.dpi} dpi${sh.gray ? ' · s/w' : ''}` };
+  } finally { doc.destroy(); }
+}
+async function runShrink() {
+  const list = usable(), outs = [];
+  let before = 0, k = 0;
+  for (const it of list) {
+    if (cancel) throw new Error('cancel');
+    k++; const f = it.file, head = `Datei ${k} von ${list.length}`;
+    showProg((k - 1) / list.length * 100, head + ' · ' + f.name); await yieldNow();
+    let r;
+    try {
+      r = isPdf(f) ? await shrinkPdf(f, async (i, n) => { showProg(((k - 1) + i / n) / list.length * 100, `${head} · Seite ${i} von ${n}`); await yieldNow(); }) : await shrinkImage(f);
+    } catch (e) {
+      if (e.message === 'cancel') throw e;
+      outs.push({ name: f.name, blob: f, before: f.size, kept: true, det: 'Nicht verkleinert: ' + (e.message || 'Fehler') }); before += f.size; continue;
+    }
+    before += f.size;
+    if (r.blob.size >= f.size) outs.push({ name: f.name, blob: f, before: f.size, kept: true, det: 'Original behalten – war schon kleiner (' + r.det + ')' });
+    else outs.push({ name: r.name, blob: r.blob, before: f.size, det: r.det });
+  }
+  const names = new Set();
+  for (const o of outs) { let n = o.name, i = 2; while (names.has(n)) n = base(o.name) + ' (' + i++ + ').' + ext(o.name); o.name = n; names.add(n); }
+  return { kind: 'shrink', outs, before };
+}
+
+/* ---------- Start / Ergebnis ---------- */
+$('#go').addEventListener('click', async () => {
+  if (busy || !usable().length) return;
+  if (mode === 'pack' && framed && fmt !== 'zip') toast('In der Claude-Vorschau geht nur ZIP. Öffne die App direkt für TAR.GZ und GZ.');
+  busy = true; cancel = false; clearResult();
+  $('#go').disabled = true; $('#go').textContent = mode === 'pack' ? 'Komprimiere …' : 'Verkleinere …'; $('#prog').hidden = false; showProg(0, '0 %');
+  lastYield = 0; const t0 = performance.now();
+  try {
+    result = await (mode === 'pack' ? runPack() : runShrink());
+    result.ms = performance.now() - t0;
     showResult();
   } catch (e) {
     if (e.message === 'cancel') toast('Abgebrochen.');
@@ -415,50 +672,78 @@ $('#go').addEventListener('click', async () => {
     else if (e instanceof RangeError) toast('Zu groß für den Arbeitsspeicher. Versuch es mit weniger Dateien auf einmal.');
     else toast('Fehler: ' + (e.message || e));
   } finally {
-    busy = false; $('#go').textContent = 'Komprimieren'; $('#prog').hidden = true; render();
+    busy = false; $('#go').textContent = mode === 'pack' ? 'Komprimieren' : 'Verkleinern'; $('#prog').hidden = true; render();
   }
 });
 $('#cancel').addEventListener('click', () => cancel = true);
 
+const extOK = n => !framed || /\.(zip|jpe?g|png|webp|pdf)$/i.test(n);
+const asFile = o => new File([o.blob], o.name, { type: o.blob.type || 'application/octet-stream' });
+function canShare(outs) { try { return !framed && !!navigator.canShare && navigator.canShare({ files: outs.map(asFile) }); } catch { return false; } }
 function showResult() {
-  const { blob, before, ms, name } = result, after = blob.size;
+  const { outs, before, ms, kind } = result, after = outs.reduce((s, o) => s + o.blob.size, 0);
   const pct = before ? Math.round((1 - after / before) * 100) : 0;
   $('#ratio').textContent = pct >= 0 ? '−' + pct + ' %' : '+' + (-pct) + ' %';
-  $('#ratioTxt').textContent = pct >= 5 ? size(before - after) + ' gespart' : pct >= 0 ? 'Kaum kleiner – die Dateien waren schon gut komprimiert (z. B. Fotos oder Videos).' : 'Etwas größer als vorher: Die Dateien waren schon komprimiert. Stufe 0 packt sie ohne Aufschlag.';
+  $('#ratioTxt').textContent = pct >= 5 ? size(before - after) + ' gespart' :
+    kind === 'pack' ? (pct >= 0 ? 'Kaum kleiner – die Dateien waren schon gut komprimiert (z. B. Fotos oder Videos).' : 'Etwas größer als vorher: Die Dateien waren schon komprimiert. Stufe 0 packt sie ohne Aufschlag.')
+    : 'Kaum kleiner – probier „Sehr klein“ oder eine geringere Qualität.';
   $('#bA').textContent = size(before); $('#bB').textContent = size(after);
   const w = before ? Math.max(1, Math.min(100, after / before * 100)) : 100;
   $('#bBar').style.width = '100%'; $('#res').hidden = false;
   requestAnimationFrame(() => requestAnimationFrame(() => $('#bBar').style.width = w + '%'));
-  $('#outName').textContent = name;
-  $('#outTime').textContent = '· ' + nf.format(ms / 1000) + ' s';
-  const canSave = !framed || (dl && fmt === 'zip');
-  $('#save').hidden = !canSave;
-  let canShare = false;
-  try { canShare = !framed && !!navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: blob.type })] }); } catch {}
-  $('#share').hidden = !canShare;
-  if (!canSave) $('#outTime').textContent += ' – Speichern geht in dieser Vorschau nicht, öffne die App direkt.';
+  const single = kind === 'pack';
+  $('#fnRow').hidden = !single; $('#outs').hidden = single;
+  if (single) { $('#outName').textContent = outs[0].name; $('#outTime').textContent = '· ' + nf.format(ms / 1000) + ' s'; }
+  else $('#outs').innerHTML = outs.map((o, i) => `<li><span class="nm" title="${esc(o.name)}">${esc(o.name)}</span><span class="det">${o.kept ? '' : size(o.before) + ' → ' + size(o.blob.size) + ' · '}${esc(o.det)}</span>${saveable(o) ? `<button class="sv" type="button" data-o="${i}">Speichern</button>` : ''}</li>`).join('');
+  const anySave = outs.some(saveable);
+  $('#save').hidden = !anySave;
+  $('#save').textContent = outs.length > 1 ? 'Alle speichern' : 'Speichern';
+  $('#share').hidden = !canShare(outs);
+  $('#share').textContent = outs.length > 1 ? 'Alle teilen' : 'Teilen';
+  $('#asZip').hidden = single || outs.length < 2 || (framed && !dl);
+  $('#resHint').textContent = !anySave ? 'Speichern geht in dieser Vorschau nicht – öffne die App direkt.' :
+    !single && !$('#share').hidden ? 'Tipp: „Teilen“ öffnet direkt Mail, WhatsApp & Co. mit den Dateien.' : '';
   $('#res').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+const saveable = o => !framed || (dl && extOK(o.name));
+async function saveOne(blob, name) {
+  if (dl) {
+    try { await dl.save({ filename: name, data: blob }); return true; }
+    catch (e) { const c = e && e.code; if (c !== 'declined') toast(c === 'host_unavailable' ? 'Diese App kann keine Dateien speichern – öffne die Seite im Browser.' : c === 'rejected_extension' ? 'Dieses Format lässt sich hier nicht speichern.' : 'Speichern ging nicht (' + (c || e) + ').'); return false; }
+  }
+  if (framed) return false;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return true;
 }
 $('#save').addEventListener('click', async () => {
   if (!result) return;
-  if (dl) {
-    try { await dl.save({ filename: result.name, data: result.blob }); toast('Gespeichert: ' + result.name); }
-    catch (e) { const c = e && e.code; if (c !== 'declined') toast(c === 'host_unavailable' ? 'Diese App kann keine Dateien speichern – öffne die Seite im Browser.' : c === 'rejected_extension' ? 'Hier lässt sich nur ZIP speichern.' : 'Speichern ging nicht (' + (c || e) + ').'); }
-    return;
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(result.blob); a.download = result.name;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  const list = result.outs.filter(saveable);
+  for (let i = 0; i < list.length; i++) { if (!(await saveOne(list[i].blob, list[i].name))) break; if (!dl && i < list.length - 1) await new Promise(r => setTimeout(r, 350)); }
+  if (dl && list.length) toast(list.length === 1 ? 'Gespeichert: ' + list[0].name : 'Fertig.');
 });
+$('#outs').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b && result) { const o = result.outs[+b.dataset.o]; saveOne(o.blob, o.name); } });
 $('#share').addEventListener('click', async () => {
   if (!result) return;
-  try { await navigator.share({ files: [new File([result.blob], result.name, { type: result.blob.type })], title: result.name }); }
+  try { await navigator.share({ files: result.outs.map(asFile) }); }
   catch (e) { if (e.name !== 'AbortError') toast('Teilen ging nicht: ' + e.message); }
 });
+$('#asZip').addEventListener('click', async () => {
+  if (!result || busy) return;
+  busy = true; doneBytes = 0; allBytes = 1;
+  try {
+    const list = result.outs.map(o => ({ file: o.blob, path: o.name }));
+    allBytes = Math.max(1, list.reduce((s, i) => s + i.file.size, 0));
+    const blob = await makeZip(list, () => 0);
+    const name = 'Verkleinert ' + today() + '.zip';
+    if (canShare([{ blob, name }]) && matchMedia('(hover:none)').matches) { try { await navigator.share({ files: [asFile({ blob, name })] }); } catch (e) { if (e.name !== 'AbortError') await saveOne(blob, name); } }
+    else await saveOne(blob, name);
+  } finally { busy = false; }
+});
 
-/* ---------- Start ---------- */
-setFmt(fmt, true); setLevel(level);
+setFmt(fmt, true); setLevel(level); shUI(); setMode(mode, true);
 if (framed) $('#installTip').hidden = true;
 if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dl = d; if (result) showResult(); }).catch(() => {});
 if ('serviceWorker' in navigator && !framed && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
