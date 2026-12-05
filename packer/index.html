@@ -189,6 +189,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:4px 0 0}
       <div class="ticks"><span>kleiner</span><span>schöner</span></div>
       <p class="hint" id="qHint">Ab etwa 75 % sieht man am Handy-Bildschirm kaum einen Unterschied.</p>
     </div>
+    <label class="chk"><input type="checkbox" id="gray"><span>Schwarz-weiß (Graustufen) – für Fotos und PDFs, ideal für gescannte Briefe und Formulare</span></label>
 
     <h3>Bilder</h3>
     <div class="field" style="margin-top:0">
@@ -225,7 +226,6 @@ input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:4px 0 0}
       <button type="button" data-d="220" aria-pressed="false">220 dpi</button>
     </div>
     <p class="hint" id="dHint"></p>
-    <label class="chk"><input type="checkbox" id="gray"><span>Schwarz-weiß (Graustufen) – ideal für gescannte Briefe und Formulare</span></label>
     <div class="warn" id="pmWarn" hidden>Die PDF-Seiten werden dabei zu Bildern. Der Text sieht gleich aus, lässt sich danach aber nicht mehr markieren oder durchsuchen.</div>
     <p class="hint">Dein Original bleibt immer unverändert – du bekommst eine verkleinerte Kopie. Wird sie nicht kleiner, behält Packer das Original.</p>
   </div>
@@ -692,10 +692,11 @@ async function shrinkImage(file) {
     const w = Math.max(1, Math.round(im.w * s)), h = Math.max(1, Math.round(im.h * s));
     const type = 'image/' + sh.ifmt;
     const c = drawScaled(im.src, im.w, im.h, w, h, sh.ifmt === 'jpeg');
+    if (sh.gray) grayscale(c);
     const blob = await toBlob(c, type, sh.q / 100);
     c.width = c.height = 0;
     const e = sh.ifmt === 'jpeg' ? 'jpg' : sh.ifmt;
-    return { blob, name: base(file.name) + '-klein.' + e, det: `${im.w}×${im.h} → ${w}×${h} px` };
+    return { blob, name: base(file.name) + '-klein.' + e, det: `${im.w}×${im.h} → ${w}×${h} px${sh.gray ? ' · s/w' : ''}`, force: sh.gray };
   } finally { im.close(); }
 }
 
@@ -754,7 +755,7 @@ async function shrinkPdf(file, onPage) {
       c.width = c.height = 0; pg.cleanup();
       await onPage(i, doc.numPages);
     }
-    return { blob: buildPdf(pages), name: base(file.name) + '-klein.pdf', det: `${doc.numPages} ${doc.numPages === 1 ? 'Seite' : 'Seiten'} · ${sh.dpi} dpi${sh.gray ? ' · s/w' : ''}` };
+    return { blob: buildPdf(pages), name: base(file.name) + '-klein.pdf', force: sh.gray, det: `${doc.numPages} ${doc.numPages === 1 ? 'Seite' : 'Seiten'} · ${sh.dpi} dpi${sh.gray ? ' · s/w' : ''}` };
   } finally { doc.destroy(); }
 }
 /* ---------- Verkleinern: PDFs mit echtem Text (nur Bilder darin neu rechnen) ---------- */
@@ -833,7 +834,7 @@ async function shrinkPdfKeep(file, onStep) {
       if (sh.gray) grayscale(c);
       const jpg = new Uint8Array(await (await toBlob(c, 'image/jpeg', sh.q / 100)).arrayBuffer());
       c.width = c.height = 0;
-      if (jpg.length > o.contents.length * 0.9) continue;
+      if (!sh.gray && jpg.length > o.contents.length * 0.9) continue;
       const ns = ctx.stream(jpg, { Type: 'XObject', Subtype: 'Image', Width: w, Height: h, ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode' });
       for (const k of ['SMask', 'Mask', 'Intent', 'Interpolate']) { const v = d.get(N(k)); if (v) ns.dict.set(N(k), v); }
       ctx.assign(ref, ns); changed++;
@@ -842,7 +843,7 @@ async function shrinkPdfKeep(file, onStep) {
   const bytes = await doc.save({ useObjectStreams: true, updateFieldAppearances: false });
   const pages = doc.getPageCount();
   return {
-    blob: new Blob([bytes], { type: 'application/pdf' }), name: base(file.name) + '-klein.pdf',
+    blob: new Blob([bytes], { type: 'application/pdf' }), name: base(file.name) + '-klein.pdf', force: sh.gray && changed > 0,
     det: changed ? `${changed} ${changed === 1 ? 'Bild' : 'Bilder'} verkleinert · Text bleibt echt · ${pages} ${pages === 1 ? 'Seite' : 'Seiten'}` :
       'keine verkleinerbaren Bilder gefunden – Tipp: „Alles als Bild“ probieren'
   };
@@ -863,7 +864,7 @@ async function runShrink() {
       outs.push({ name: f.name, blob: f, before: f.size, kept: true, det: 'Nicht verkleinert: ' + (e.message || 'Fehler') }); before += f.size; continue;
     }
     before += f.size;
-    if (r.blob.size >= f.size * 0.97) outs.push({ name: f.name, blob: f, before: f.size, kept: true, det: /^keine/.test(r.det) ? 'Original behalten – ' + r.det : 'Original behalten – war schon kleiner (' + r.det + ')' });
+    if (!r.force && r.blob.size >= f.size * 0.97) outs.push({ name: f.name, blob: f, before: f.size, kept: true, det: /^keine/.test(r.det) ? 'Original behalten – ' + r.det : 'Original behalten – war schon kleiner (' + r.det + ')' });
     else outs.push({ name: r.name, blob: r.blob, before: f.size, det: r.det });
   }
   const names = new Set();
