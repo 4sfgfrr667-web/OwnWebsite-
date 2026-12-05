@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Packer – Dateien komprimieren</title>
-<meta name="theme-color" content="#06222e">
+<meta name="theme-color" content="#f3effa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18121f" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Dateien als ZIP, TAR.GZ oder GZ packen und Bilder oder PDFs für die Mail verkleinern – direkt im Browser, nichts wird hochgeladen.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Packer">
@@ -15,19 +16,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: ruhiges Werkzeug, klar, ohne Deko
-   IDEA: eine Presse – oben rein, unten kleiner raus
-   PICTURE: die Dateiliste selbst, danach zwei Balken vorher/nachher
-   COLOUR and TYPE: Eis #dff1f7, Tinte #06222e, Pink #ff2e7e; Space Grotesk + Inter
+/* VOICE: ruhiges Werkzeug, freundlich, mit der Bleistiftfigur als Begleiter
+   IDEA: Abfahrt – Dateien rauschen den Hang runter und kommen leichter an
+   PICTURE: die Skifahrer-Zeichnung im Ablagefeld, danach zwei Balken vorher/nachher
+   COLOUR and TYPE: Flieder-Papier #f3effa, Aubergine #241b38, Ski-Violett #6a4c93; Space Grotesk + Inter
    LAYOUT: eine Spalte am Handy, ab 900px Dateien links, Einstellungen rechts */
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e4f4f9);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#b6d8e4,#1f4c5e);--mute:light-dark(#3a5f6e,#9cc3d1);--pink:#ff2e7e;--pinkink:#06222e;--soft:light-dark(#eef8fb,#0a2b39)}
+:root{color-scheme:light dark;--bg:light-dark(#f3effa,#18121f);--ink:light-dark(#241b38,#efe9fb);--card:light-dark(#ffffff,#221a30);--line:light-dark(#ddd3ee,#3a2f50);--mute:light-dark(#62567c,#b4a8cc);--acc:light-dark(#6a4c93,#bea6ea);--accink:light-dark(#ffffff,#18121f);--soft:light-dark(#f8f5fd,#1d1628);--paper:light-dark(#fbfaf7,#efeaf6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3,.big{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500;line-height:1.05;text-wrap:balance;margin:0}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .mute{color:var(--mute)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -37,7 +38,8 @@ button{cursor:pointer}
 
 <style>
 .top{padding:clamp(20px,3vw,36px) max(5vw,16px) 8px;max-width:1240px;margin:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.top svg{width:44px;height:44px;flex:none}
+.top .logo{width:52px;height:52px;flex:none;border-radius:14px;background:var(--paper);border:1px solid var(--line);overflow:hidden;display:grid;place-items:end center}
+.top .logo img{height:48px;width:auto;display:block}
 .top h1{font-size:clamp(28px,4vw,40px)}
 .top p{margin:2px 0 0;font-size:15px}
 .modes{max-width:1240px;margin:auto;padding:10px max(5vw,16px) 0}
@@ -46,13 +48,14 @@ button{cursor:pointer}
 .modes .seg small{display:block;font-weight:400;font-size:13px;opacity:.8}
 </style>
 <header class="top">
-  <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="56" height="56" rx="14" fill="#06222e"/><rect x="16" y="13" width="32" height="7" rx="2" fill="#ff2e7e"/><path d="M32 22v9m-6-5 6 6 6-6" stroke="#dff1f7" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="36" width="24" height="16" rx="3" fill="#dff1f7"/><path d="M32 36v16" stroke="#06222e" stroke-width="3" stroke-dasharray="3 2"/></svg>
+  <span class="logo"><img src="skier.webp" alt=""></span>
   <div><h1>Packer</h1><p class="mute" id="sub">Dateien packen oder Bilder und PDFs verkleinern – alles bleibt auf deinem Gerät.</p></div>
 </header>
 <nav class="modes" aria-label="Modus">
-  <div class="seg two" role="group">
-    <button type="button" data-m="pack" aria-pressed="true">Packen<small>ZIP · TAR.GZ · GZ, verlustfrei</small></button>
-    <button type="button" data-m="shrink" aria-pressed="false">Verkleinern<small>Bilder &amp; PDFs für die Mail</small></button>
+  <div class="seg" role="group">
+    <button type="button" data-m="pack" aria-pressed="true">Packen<small>ZIP, verlustfrei</small></button>
+    <button type="button" data-m="shrink" aria-pressed="false">Verkleinern<small>Fotos &amp; PDFs</small></button>
+    <button type="button" data-m="guide" aria-pressed="false">Anleitung<small>So geht's</small></button>
   </div>
 </nav>
 
@@ -61,14 +64,17 @@ button{cursor:pointer}
 @media(min-width:900px){.wrap{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:16px}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,24px)}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:22px 16px;text-align:center;transition:border-color .2s,background .2s}
-.drop.over{border-color:var(--pink);background:var(--soft)}
-.drop svg{width:72px;height:72px;display:block;margin:0 auto 8px}
+.drop.over{border-color:var(--acc);background:var(--soft)}
+.hero{width:min(200px,52vw);aspect-ratio:1;margin:0 auto 14px;border-radius:50%;background:var(--paper);border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;position:relative}
+.hero img{position:absolute;inset:6% 0;width:100%;height:88%;object-fit:contain;display:block;animation:glide 5s ease-in-out infinite}
+@keyframes glide{0%,100%{transform:translate(-4%,0) rotate(0)}50%{transform:translate(2%,3%) rotate(-3deg)}}
+.drop.over .hero img{animation-duration:1.2s}
 .drop h2{font-size:24px;margin-bottom:6px}
 .tch{display:none}@media(hover:none){.tch{display:inline}.dsk{display:none}}
 .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
 .btn{min-height:46px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:600;font-size:16px}
 .btn:hover{border-color:var(--mute)}
-.btn.main{background:var(--pink);color:var(--pinkink);border-color:var(--pink)}
+.btn.main{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 .btn.main:disabled{opacity:.45;cursor:not-allowed}
 .btn.wide{width:100%;font-size:18px;min-height:54px}
 .lh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:20px 0 6px;flex-wrap:wrap}
@@ -88,7 +94,7 @@ button{cursor:pointer}
 <main class="wrap">
 <section class="card" aria-label="Dateien">
   <div class="drop" id="drop">
-    <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="10" y="30" width="52" height="34" rx="6" fill="#ff2e7e" opacity=".18"/><rect x="10" y="30" width="52" height="34" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M10 40h52" stroke="currentColor" stroke-width="3"/><path d="M36 6v24m-9-9 9 9 9-9" stroke="#ff2e7e" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="hero"><img src="skier.webp" alt="Bleistiftzeichnung: eine Skifahrerin mit Mütze und Daunenjacke auf lila Skiern"></div>
     <h2><span class="dsk">Dateien hier ablegen</span><span class="tch">Dateien hinzufügen</span></h2>
     <div class="mute" id="dropTxt">oder auswählen – jede Art von Datei, beliebig viele</div>
     <div class="btns">
@@ -111,32 +117,32 @@ button{cursor:pointer}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:5px}
 .seg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .seg button{min-height:46px;border:0;border-radius:10px;background:none;font-weight:600}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--accink)}
 .seg button:disabled{opacity:.4;cursor:not-allowed}
 .hint{font-size:14px;color:var(--mute);margin:8px 0 0}
 .lvl{margin-top:20px}
 .lvl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .lvl b{font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:20px;white-space:nowrap}
-input[type=range]{width:100%;height:44px;accent-color:var(--pink);margin:4px 0 0}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:4px 0 0}
 .ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-4px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .chips button{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:none;font-size:15px}
-.chips button[aria-pressed=true]{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 14%,transparent)}
+.chips button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
 .field{margin-top:18px}
 .field label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
 .field .in{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--soft);overflow:hidden}
 .field input,.field select{flex:1;border:0;background:none;padding:12px;font-size:16px;min-height:48px}
 .field select{appearance:auto}
-.field input:focus,.field select:focus{outline:none}.field .in:focus-within{outline:3px solid var(--pink);outline-offset:1px}
+.field input:focus,.field select:focus{outline:none}.field .in:focus-within{outline:3px solid var(--acc);outline-offset:1px}
 .field .suf{padding:0 12px;color:var(--mute);white-space:nowrap}
 .chk{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:15px;cursor:pointer}
-.chk input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--pink);flex:none}
+.chk input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--acc);flex:none}
 .go{margin-top:20px}
 .prog{margin-top:14px}
 .prog .bar{height:12px;border-radius:99px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
-.prog .bar i{display:block;height:100%;width:0;background:var(--pink);transition:width .15s}
+.prog .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
 .prog .row{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin-top:6px}
-.warn{margin-top:12px;font-size:14px;border-left:3px solid var(--pink);padding:6px 10px;background:var(--soft);border-radius:0 8px 8px 0}
+.warn{margin-top:12px;font-size:14px;border-left:3px solid var(--acc);padding:6px 10px;background:var(--soft);border-radius:0 8px 8px 0}
 .sep{border:0;border-top:1px solid var(--line);margin:22px 0 0}
 </style>
 <div class="side">
@@ -206,14 +212,19 @@ input[type=range]{width:100%;height:44px;accent-color:var(--pink);margin:4px 0 0
     </div>
 
     <h3>PDFs</h3>
-    <div class="seg" role="group" aria-label="PDF-Auflösung">
+    <div class="seg two" role="group" aria-label="PDF-Methode">
+      <button type="button" data-pm="keep" aria-pressed="true">Text behalten</button>
+      <button type="button" data-pm="raster" aria-pressed="false">Alles als Bild</button>
+    </div>
+    <p class="hint" id="pmHint"></p>
+    <div class="seg" role="group" aria-label="PDF-Auflösung" style="margin-top:12px">
       <button type="button" data-d="100" aria-pressed="false">100 dpi</button>
       <button type="button" data-d="150" aria-pressed="true">150 dpi</button>
       <button type="button" data-d="220" aria-pressed="false">220 dpi</button>
     </div>
     <p class="hint" id="dHint"></p>
     <label class="chk"><input type="checkbox" id="gray"><span>Schwarz-weiß (Graustufen) – ideal für gescannte Briefe und Formulare</span></label>
-    <div class="warn">Die PDF-Seiten werden dabei zu Bildern. Der Text sieht gleich aus, lässt sich danach aber nicht mehr markieren oder durchsuchen. Am meisten bringt das bei Scans und Foto-PDFs.</div>
+    <div class="warn" id="pmWarn" hidden>Die PDF-Seiten werden dabei zu Bildern. Der Text sieht gleich aus, lässt sich danach aber nicht mehr markieren oder durchsuchen.</div>
     <p class="hint">Dein Original bleibt immer unverändert – du bekommst eine verkleinerte Kopie. Wird sie nicht kleiner, behält Packer das Original.</p>
   </div>
 
@@ -232,7 +243,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--pink);margin:4px 0 0
 .bars .r{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
 .bars .t{height:22px;border-radius:7px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
 .bars .t i{display:block;height:100%;background:var(--mute);border-radius:6px}
-.bars .t i.o{background:var(--pink);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.bars .t i.o{background:var(--acc);transition:width .9s cubic-bezier(.2,.8,.2,1)}
 .bars b{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 .res .btns{justify-content:stretch}
 .res .btns .btn{flex:1 1 130px}
@@ -265,6 +276,72 @@ input[type=range]{width:100%;height:44px;accent-color:var(--pink);margin:4px 0 0
 </main>
 
 <style>
+.guide{max-width:1240px;margin:auto;padding:16px max(5vw,16px) 40px;display:grid;gap:20px}
+@media(min-width:900px){.guide{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.guide .intro{grid-column:1/-1}}
+.intro{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:center}
+@media(min-width:640px){.intro{grid-template-columns:auto minmax(0,1fr)}}
+.intro .pic{width:min(220px,60vw);aspect-ratio:3/4;margin:auto;border-radius:22px;background:var(--paper);border:1px solid var(--line);overflow:hidden;position:relative}
+.intro .pic img{position:absolute;inset:4% 0;width:100%;height:92%;object-fit:contain}
+.intro h2{font-size:clamp(30px,4vw,44px);margin-bottom:10px}
+.intro p{margin:0 0 8px;max-width:62ch}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.steps li::before{content:counter(s);width:32px;height:32px;border-radius:50%;background:var(--acc);color:var(--accink);display:grid;place-items:center;font-weight:600;font-size:15px}
+.steps b{display:block}
+.steps span{color:var(--mute);font-size:15px}
+.guide h2{font-size:24px;margin-bottom:6px}
+.guide .lead{color:var(--mute);margin:0 0 10px;font-size:15px}
+.faq details{border-top:1px solid var(--line);padding:4px 0}
+.faq summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::before{content:"+";width:22px;flex:none;color:var(--acc);font-size:22px;line-height:1}
+.faq details[open] summary::before{content:"–"}
+.faq p{margin:0 0 12px 30px;font-size:15px;max-width:62ch}
+</style>
+<section class="guide" id="guide" hidden aria-label="Anleitung">
+  <div class="card intro">
+    <div class="pic"><img src="skier.webp" alt=""></div>
+    <div>
+      <h2>So funktioniert Packer</h2>
+      <p>Packer kann zwei Dinge: Dateien <b>verlustfrei packen</b> (ZIP) und <b>Fotos und PDFs verkleinern</b>, etwa damit sie in eine E-Mail passen.</p>
+      <p class="mute">Alles läuft direkt in deinem Browser. Es wird nichts hochgeladen, und als installierte App klappt es auch ohne Internet.</p>
+      <div class="btns" style="justify-content:flex-start"><button class="btn main" type="button" data-go="pack">Packen ausprobieren</button><button class="btn" type="button" data-go="shrink">Verkleinern ausprobieren</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Packen – mehrere Dateien in eine</h2>
+    <p class="lead">Für Ordner, Dokumente, Tabellen, Projekte. Nach dem Entpacken ist alles exakt wie vorher.</p>
+    <ol class="steps">
+      <li><div><b>Oben „Packen“ wählen</b><span>Dann „Dateien wählen“. Am PC kannst du Dateien und ganze Ordner auch einfach ins Feld ziehen.</span></div></li>
+      <li><div><b>Format aussuchen</b><span>ZIP öffnet sich überall. TAR.GZ ist für Linux und Mac. GZ nimmt genau eine einzelne Datei.</span></div></li>
+      <li><div><b>Stärke einstellen</b><span>„Ausgewogen“ passt fast immer. „Maximal“ lohnt sich bei Text, Tabellen und Code, dauert aber länger.</span></div></li>
+      <li><div><b>Name eingeben und „Komprimieren“</b><span>Danach siehst du, wie viel kleiner es geworden ist.</span></div></li>
+      <li><div><b>Speichern oder Teilen</b><span>Am Handy öffnet „Teilen“ direkt Mail, WhatsApp oder die Dateien-App.</span></div></li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>Verkleinern – Fotos und PDFs</h2>
+    <p class="lead">Wenn ein Anhang zu groß für die Mail ist. Du bekommst eine kleinere Kopie, dein Original bleibt unverändert.</p>
+    <ol class="steps">
+      <li><div><b>Oben „Verkleinern“ wählen</b><span>Dann Fotos aus der Galerie oder PDFs auswählen. Andere Dateien werden übersprungen.</span></div></li>
+      <li><div><b>Voreinstellung antippen</b><span>„Für E-Mail“ ist ein guter Start. „Sehr klein“ für viele Fotos auf einmal, „Gute Qualität“ zum Ausdrucken.</span></div></li>
+      <li><div><b>Bei Bedarf feinjustieren</b><span>Qualität, maximale Pixelzahl und Format (JPG, WebP, PNG). Bei PDFs: Methode, Auflösung und Schwarz-weiß.</span></div></li>
+      <li><div><b>„Verkleinern“ tippen</b><span>Jede Datei zeigt vorher und nachher. Wird etwas nicht kleiner, behält Packer automatisch das Original.</span></div></li>
+      <li><div><b>Alle teilen, einzeln speichern oder als ZIP</b><span>„Alle teilen“ schickt alles auf einmal in eine Mail.</span></div></li>
+    </ol>
+  </div>
+  <div class="card faq" style="grid-column:1/-1">
+    <h2>Gut zu wissen</h2>
+    <details><summary>Verliere ich Daten?</summary><p>Beim Packen nie – nach dem Entpacken ist jede Datei Byte für Byte gleich, egal welche Stufe. Beim Verkleinern ja, absichtlich: Es werden Pixel und Bilddetails weggelassen. Deshalb bleibt dein Original immer unangetastet.</p></details>
+    <details><summary>Warum werden Fotos im ZIP kaum kleiner?</summary><p>JPG-Fotos, Videos und MP3s sind schon komprimiert. ZIP findet darin kaum noch etwas zum Sparen. Für kleinere Fotos nimm „Verkleinern“.</p></details>
+    <details><summary>Was passiert mit meinen PDFs?</summary><p>„Text behalten“ verkleinert nur die Fotos und Scans in der PDF, so wie die Vorschau am Mac. Text, Links und Formulare bleiben echt, du kannst sie weiter markieren und durchsuchen. „Alles als Bild“ fotografiert jede Seite neu ab – das ist die stärkste Verkleinerung für hartnäckige Scans, aber der Text ist danach nur noch ein Bild.</p></details>
+    <details><summary>Was bedeuten dpi?</summary><p>Punkte pro Zoll, also wie fein die Bilder auf einer Seite sein dürfen. 100 dpi reichen zum Lesen am Bildschirm, 150 dpi sind gut druckbar, 220 dpi halten auch feine Schrift scharf.</p></details>
+    <details><summary>Wo wird gerechnet?</summary><p>Auf deinem Gerät, im Browser – kein Server, keine Cloud. Die Kompression macht die Bibliothek fflate (das gleiche Verfahren wie ZIP und gzip), PDFs liest pdf.js, bearbeitet werden sie mit pdf-lib, Fotos rechnet der Browser selbst um.</p></details>
+    <details><summary>Wie installiere ich Packer als App?</summary><p>Am iPhone in Safari „Teilen → Zum Home-Bildschirm“, am Android in Chrome „⋮ → App installieren“. Dann hast du die Skifahrerin als Icon auf dem Home-Bildschirm.</p></details>
+  </div>
+</section>
+
+<style>
 .foot{max-width:1240px;margin:auto;padding:0 max(5vw,16px) 40px;font-size:14px;color:var(--mute)}
 .foot p{margin:4px 0;max-width:70ch}
 </style>
@@ -295,7 +372,8 @@ const PRE = { small: { q: 65, edge: 1280, dpi: 100 }, mail: { q: 75, edge: 1600,
 const webpOK = (() => { try { const c = document.createElement('canvas'); c.width = c.height = 1; return c.toDataURL('image/webp').startsWith('data:image/webp'); } catch { return false; } })();
 
 let items = [], mode = 'pack', fmt = 'zip', level = 6, busy = false, cancel = false, result = null, dl = null;
-let sh = { q: 75, edge: 1600, ifmt: 'jpeg', dpi: 150, gray: false };
+let sh = { q: 75, edge: 1600, ifmt: 'jpeg', dpi: 150, gray: false, pmode: 'keep' };
+let firstVisit = true;
 
 const nf = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 const size = b => b < 1024 ? b + ' B' : b < 1048576 ? nf.format(b / 1024) + ' KB' : b < 1073741824 ? nf.format(b / 1048576) + ' MB' : nf.format(b / 1073741824) + ' GB';
@@ -308,16 +386,19 @@ let toastT;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 4500); }
 
 try {
-  const s = JSON.parse(localStorage.getItem('packer') || '{}');
+  const raw = localStorage.getItem('packer'); firstVisit = !raw;
+  const s = JSON.parse(raw || '{}');
   if (s.level >= 0 && s.level <= 9) level = s.level;
   if (['zip', 'tgz', 'gz'].includes(s.fmt)) fmt = s.fmt;
   if (typeof s.skip === 'boolean') $('#skip').checked = s.skip;
   if (s.sh && typeof s.sh === 'object') sh = { ...sh, ...s.sh };
   if (s.mode === 'shrink') mode = 'shrink';
 } catch {}
-if (location.hash === '#verkleinern') mode = 'shrink'; else if (location.hash === '#packen') mode = 'pack';
+if (firstVisit) mode = 'guide';
+if (location.hash === '#verkleinern') mode = 'shrink'; else if (location.hash === '#packen') mode = 'pack'; else if (location.hash === '#anleitung') mode = 'guide';
+let workMode = mode === 'guide' ? 'pack' : mode;
 if (!webpOK && sh.ifmt === 'webp') sh.ifmt = 'jpeg';
-const remember = () => { try { localStorage.setItem('packer', JSON.stringify({ level, fmt, mode, sh, skip: $('#skip').checked })); } catch {} };
+const remember = () => { try { localStorage.setItem('packer', JSON.stringify({ level, fmt, mode: workMode, sh, skip: $('#skip').checked })); } catch {} };
 const clearResult = () => { result = null; $('#res').hidden = true; };
 
 /* ---------- Dateien ---------- */
@@ -389,8 +470,13 @@ window.addEventListener('drop', e => e.preventDefault());
 
 /* ---------- Modus ---------- */
 function setMode(m, quiet) {
-  mode = m;
   $$('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  $('#guide').hidden = m !== 'guide'; $('main.wrap').hidden = m === 'guide';
+  if (m === 'guide') {
+    if (!quiet) { try { history.replaceState(null, '', '#anleitung'); } catch {} window.scrollTo({ top: 0 }); }
+    return;
+  }
+  mode = workMode = m;
   $('#packSet').hidden = m !== 'pack'; $('#shrinkSet').hidden = m !== 'shrink';
   $('#go').textContent = m === 'pack' ? 'Komprimieren' : 'Verkleinern';
   $('#dropTxt').textContent = m === 'pack' ? 'oder auswählen – jede Art von Datei, beliebig viele' : 'oder auswählen – Fotos (JPG, PNG, WebP, HEIC) und PDFs';
@@ -401,6 +487,7 @@ function setMode(m, quiet) {
   render();
 }
 $$('[data-m]').forEach(b => b.addEventListener('click', () => !busy && setMode(b.dataset.m)));
+$$('[data-go]').forEach(b => b.addEventListener('click', () => { setMode(b.dataset.go); remember(); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
 
 /* ---------- Einstellungen Packen ---------- */
 const HINT = { zip: 'ZIP öffnet sich überall – Windows, Mac, iPhone und Android.', tgz: 'TAR.GZ komprimiert alles in einem Stück und wird oft etwas kleiner. Üblich unter Linux und macOS.', gz: 'GZ komprimiert genau eine Datei, ohne Ordner. Für mehrere Dateien TAR.GZ nehmen.' };
@@ -428,7 +515,7 @@ $('#name').addEventListener('input', () => nameTouched = true);
 
 /* ---------- Einstellungen Verkleinern ---------- */
 const IH = { jpeg: 'JPG öffnet jedes Gerät und jedes Mailprogramm. Durchsichtige Stellen werden weiß.', webp: 'WebP wird bei gleicher Qualität etwa ein Viertel kleiner. Ältere Programme können es manchmal nicht öffnen.', png: 'PNG ist verlustfrei – gut für Screenshots mit Schrift, bei Fotos aber groß. Hier zählt nur die Pixelgröße, nicht die Qualität.' };
-const DH = { 100: '100 dpi: zum Lesen am Bildschirm, sehr klein.', 150: '150 dpi: gut lesbar und druckbar – der übliche Wert für E-Mails.', 220: '220 dpi: feine Schrift und Details bleiben scharf, größere Datei.' };
+const DH = { 100: '100 dpi: Bilder in der PDF reichen zum Lesen am Bildschirm, sehr klein.', 150: '150 dpi: gut lesbar und druckbar – der übliche Wert für E-Mails.', 220: '220 dpi: feine Details bleiben scharf, größere Datei.' };
 function shUI() {
   $('#q').value = sh.q; $('#qTxt').textContent = sh.q + ' %';
   $('#edge').value = String(sh.edge);
@@ -437,6 +524,9 @@ function shUI() {
   $$('[data-d]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.d === sh.dpi));
   $('#dHint').textContent = DH[sh.dpi];
   $('#gray').checked = sh.gray;
+  $$('[data-pm]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pm === sh.pmode));
+  $('#pmHint').textContent = sh.pmode === 'keep' ? 'Verkleinert nur die Fotos und Scans in der PDF – wie die Vorschau am Mac. Text, Links und Formulare bleiben echt und durchsuchbar.' : 'Baut jede Seite als Bild neu auf. Stärkste Verkleinerung, gut für hartnäckige Scans.';
+  $('#pmWarn').hidden = sh.pmode !== 'raster';
   $$('[data-p]').forEach(b => { const p = PRE[b.dataset.p]; b.setAttribute('aria-pressed', p.q === sh.q && p.edge === sh.edge && p.dpi === sh.dpi); });
 }
 const shSet = patch => { Object.assign(sh, patch); shUI(); remember(); clearResult(); };
@@ -446,6 +536,7 @@ $('#edge').addEventListener('change', e => shSet({ edge: +e.target.value }));
 $$('[data-i]').forEach(b => b.addEventListener('click', () => shSet({ ifmt: b.dataset.i })));
 $$('[data-d]').forEach(b => b.addEventListener('click', () => shSet({ dpi: +b.dataset.d })));
 $('#gray').addEventListener('change', e => shSet({ gray: e.target.checked }));
+$$('[data-pm]').forEach(b => b.addEventListener('click', () => shSet({ pmode: b.dataset.pm })));
 
 /* ---------- Fortschritt ---------- */
 let doneBytes = 0, allBytes = 1, lastYield = 0, pLabel = '';
@@ -632,6 +723,97 @@ async function shrinkPdf(file, onPage) {
     return { blob: buildPdf(pages), name: base(file.name) + '-klein.pdf', det: `${doc.numPages} ${doc.numPages === 1 ? 'Seite' : 'Seiten'} · ${sh.dpi} dpi${sh.gray ? ' · s/w' : ''}` };
   } finally { doc.destroy(); }
 }
+/* ---------- Verkleinern: PDFs mit echtem Text (nur Bilder darin neu rechnen) ---------- */
+async function pdflib() {
+  if (!window.PDFLib) await loadScript(window.PACKER_PDFLIB_CDN || 'vendor/pdf-lib.min.js');
+  return window.PDFLib;
+}
+function unPredict(raw, w, comps, pred) {
+  // PNG-Prädiktoren (Predictor 10–15): jede Zeile hat vorne ein Filter-Byte
+  if (pred < 10) return null;
+  const row = w * comps, rows = Math.floor(raw.length / (row + 1)), out = new Uint8Array(row * rows);
+  let prev = new Uint8Array(row);
+  for (let y = 0, i = 0; y < rows; y++) {
+    const ft = raw[i++], cur = out.subarray(y * row, y * row + row);
+    for (let x = 0; x < row; x++) {
+      const v = raw[i++], a = x >= comps ? cur[x - comps] : 0, up = prev[x], c = x >= comps ? prev[x - comps] : 0;
+      let p = 0;
+      if (ft === 1) p = a; else if (ft === 2) p = up; else if (ft === 3) p = (a + up) >> 1;
+      else if (ft === 4) { const q = a + up - c, pa = Math.abs(q - a), pb = Math.abs(q - up), pc = Math.abs(q - c); p = pa <= pb && pa <= pc ? a : pb <= pc ? up : c; }
+      cur[x] = (v + p) & 255;
+    }
+    prev = cur;
+  }
+  return out;
+}
+async function shrinkPdfKeep(file, onStep) {
+  const L = await pdflib(), N = k => L.PDFName.of(k);
+  let doc;
+  try { doc = await L.PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false }); }
+  catch (e) { throw new Error(/encrypt/i.test(e && e.message) ? 'PDF ist passwortgeschützt' : 'PDF konnte nicht gelesen werden'); }
+  const ctx = doc.context, str = v => v ? v.toString() : '';
+  let maxPt = 0;
+  for (const p of doc.getPages()) { const { width, height } = p.getSize(); maxPt = Math.max(maxPt, width, height); }
+  const limit = Math.max(300, Math.round((maxPt || 842) / 72 * sh.dpi));
+  const imgs = ctx.enumerateIndirectObjects().filter(([, o]) => o instanceof L.PDFRawStream && str(o.dict.get(N('Subtype'))) === '/Image');
+  let done = 0, changed = 0;
+  for (const [ref, o] of imgs) {
+    if (cancel) throw new Error('cancel');
+    await onStep(++done, imgs.length, 'Bild');
+    try {
+      const d = o.dict, get = k => d.lookup(N(k));
+      const W = get('Width')?.asNumber?.() || 0, H = get('Height')?.asNumber?.() || 0, bpc = get('BitsPerComponent')?.asNumber?.() || 8;
+      if (W * H < 40000 || str(get('ImageMask')) === 'true' || get('Decode')) continue;
+      const mask = d.get(N('Mask')); if (mask && !(mask instanceof L.PDFRef)) continue;
+      const sm = get('SMask'); if (sm && sm.dict && sm.dict.get(N('Matte'))) continue;
+      const fl = get('Filter'), filters = fl instanceof L.PDFArray ? fl.asArray().map(str) : fl ? [str(fl)] : [];
+      const cs = get('ColorSpace');
+      let comps = 0;
+      if (cs instanceof L.PDFName) comps = { '/DeviceRGB': 3, '/DeviceGray': 1, '/CalRGB': 3, '/CalGray': 1 }[str(cs)] || 0;
+      else if (cs instanceof L.PDFArray) {
+        const k0 = str(cs.get(0));
+        if (k0 === '/ICCBased') { const st = cs.lookup(1); comps = st?.dict?.lookup(N('N'))?.asNumber?.() || 0; if (comps !== 1 && comps !== 3) comps = 0; }
+        else if (k0 === '/CalRGB') comps = 3; else if (k0 === '/CalGray') comps = 1;
+      }
+      if (!comps) continue;
+      let src;
+      if (filters.length === 1 && filters[0] === '/DCTDecode') {
+        src = await createImageBitmap(new Blob([o.contents], { type: 'image/jpeg' }));
+      } else if (filters.length === 1 && filters[0] === '/FlateDecode' && bpc === 8) {
+        let raw = fflate.unzlibSync(o.contents);
+        const dp = get('DecodeParms'), pred = dp?.lookup ? dp.lookup(N('Predictor'))?.asNumber?.() || 1 : 1;
+        if (pred > 1) { raw = unPredict(raw, W, comps, pred); if (!raw) continue; }
+        if (raw.length < W * H * comps) continue;
+        const c = canvas(W, H), x = c.getContext('2d'), id = x.createImageData(W, H), px = id.data;
+        for (let i = 0, j = 0; i < W * H; i++, j += comps) {
+          const r = raw[j], g = comps === 3 ? raw[j + 1] : r, b = comps === 3 ? raw[j + 2] : r;
+          px[i * 4] = r; px[i * 4 + 1] = g; px[i * 4 + 2] = b; px[i * 4 + 3] = 255;
+        }
+        x.putImageData(id, 0, 0); src = c;
+      } else continue;
+      let s = Math.min(1, limit / Math.max(W, H));
+      if (W * H * s * s > MAXA) s = Math.sqrt(MAXA / (W * H));
+      const w = Math.max(1, Math.round(W * s)), h = Math.max(1, Math.round(H * s));
+      const c = drawScaled(src, W, H, w, h, true);
+      if (src.close) src.close(); else if (src instanceof HTMLCanvasElement) src.width = src.height = 0;
+      if (sh.gray) grayscale(c);
+      const jpg = new Uint8Array(await (await toBlob(c, 'image/jpeg', sh.q / 100)).arrayBuffer());
+      c.width = c.height = 0;
+      if (jpg.length > o.contents.length * 0.9) continue;
+      const ns = ctx.stream(jpg, { Type: 'XObject', Subtype: 'Image', Width: w, Height: h, ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode' });
+      for (const k of ['SMask', 'Mask', 'Intent', 'Interpolate']) { const v = d.get(N(k)); if (v) ns.dict.set(N(k), v); }
+      ctx.assign(ref, ns); changed++;
+    } catch (e) { if (e.message === 'cancel') throw e; }
+  }
+  const bytes = await doc.save({ useObjectStreams: true, updateFieldAppearances: false });
+  const pages = doc.getPageCount();
+  return {
+    blob: new Blob([bytes], { type: 'application/pdf' }), name: base(file.name) + '-klein.pdf',
+    det: changed ? `${changed} ${changed === 1 ? 'Bild' : 'Bilder'} verkleinert · Text bleibt echt · ${pages} ${pages === 1 ? 'Seite' : 'Seiten'}` :
+      'keine verkleinerbaren Bilder gefunden – Tipp: „Alles als Bild“ probieren'
+  };
+}
+
 async function runShrink() {
   const list = usable(), outs = [];
   let before = 0, k = 0;
@@ -641,13 +823,13 @@ async function runShrink() {
     showProg((k - 1) / list.length * 100, head + ' · ' + f.name); await yieldNow();
     let r;
     try {
-      r = isPdf(f) ? await shrinkPdf(f, async (i, n) => { showProg(((k - 1) + i / n) / list.length * 100, `${head} · Seite ${i} von ${n}`); await yieldNow(); }) : await shrinkImage(f);
+      r = isPdf(f) ? await (sh.pmode === 'keep' ? shrinkPdfKeep : shrinkPdf)(f, async (i, n, u = 'Seite') => { showProg(((k - 1) + i / n) / list.length * 100, `${head} · ${u} ${i} von ${n}`); await yieldNow(); }) : await shrinkImage(f);
     } catch (e) {
       if (e.message === 'cancel') throw e;
       outs.push({ name: f.name, blob: f, before: f.size, kept: true, det: 'Nicht verkleinert: ' + (e.message || 'Fehler') }); before += f.size; continue;
     }
     before += f.size;
-    if (r.blob.size >= f.size) outs.push({ name: f.name, blob: f, before: f.size, kept: true, det: 'Original behalten – war schon kleiner (' + r.det + ')' });
+    if (r.blob.size >= f.size * 0.97) outs.push({ name: f.name, blob: f, before: f.size, kept: true, det: /^keine/.test(r.det) ? 'Original behalten – ' + r.det : 'Original behalten – war schon kleiner (' + r.det + ')' });
     else outs.push({ name: r.name, blob: r.blob, before: f.size, det: r.det });
   }
   const names = new Set();
@@ -743,7 +925,8 @@ $('#asZip').addEventListener('click', async () => {
   } finally { busy = false; }
 });
 
-setFmt(fmt, true); setLevel(level); shUI(); setMode(mode, true);
+const startGuide = mode === 'guide';
+setFmt(fmt, true); setLevel(level); shUI(); setMode(workMode, true); if (startGuide) setMode('guide', true);
 if (framed) $('#installTip').hidden = true;
 if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { dl = d; if (result) showResult(); }).catch(() => {});
 if ('serviceWorker' in navigator && !framed && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

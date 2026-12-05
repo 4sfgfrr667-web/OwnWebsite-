@@ -13,13 +13,15 @@ Web-App zum Packen und Verkleinern von Dateien – am PC und am Handy, auch offl
 ### Modus „Verkleinern“ (für E-Mails)
 
 - **Bilder** (JPG, PNG, WebP, HEIC): längste Seite begrenzen (800–3840 px), Qualität 30–95 %, speichern als JPG, WebP oder PNG
-- **PDFs**: Seiten neu berechnen mit 100, 150 oder 220 dpi, optional schwarz-weiß. Achtung: Text ist danach nicht mehr markierbar – ideal für Scans
+- **PDFs – „Text behalten“** (Standard): verkleinert nur die Fotos und Scans in der PDF, wie die Vorschau am Mac. Text, Links und Formulare bleiben echt
+- **PDFs – „Alles als Bild“**: baut jede Seite als Bild neu auf (100/150/220 dpi) – stärkste Verkleinerung, Text danach nicht mehr markierbar
+- optional schwarz-weiß
 - Voreinstellungen „Sehr klein“, „Für E-Mail“, „Gute Qualität“
 - Das Original bleibt unverändert; wird die Kopie nicht kleiner, wird das Original behalten
 - Ergebnisse einzeln speichern, als ZIP oder am Handy direkt teilen (Mail, WhatsApp …)
 - Direktlink: `…/packer/#verkleinern`
 
-Alles passiert im Browser, keine Datei wird hochgeladen.
+Alles passiert im Browser, keine Datei wird hochgeladen. Eine Anleitung steckt in der App unter „Anleitung“ (`…/packer/#anleitung`).
 
 ## Als App installieren
 
@@ -29,7 +31,7 @@ Alles passiert im Browser, keine Datei wird hochgeladen.
 
 ## Technik
 
-Eine einzige `index.html`; die Kompression macht [fflate](https://github.com/101arrowz/fflate) 0.8.2 (MIT-Lizenz), direkt eingebettet. PDFs liest [pdf.js](https://github.com/mozilla/pdf.js) 3.11.174 (Apache-2.0) im Ordner `pdfjs/`.
+Eine einzige `index.html`; die Kompression macht [fflate](https://github.com/101arrowz/fflate) 0.8.2 (MIT-Lizenz), direkt eingebettet. PDFs liest [pdf.js](https://github.com/mozilla/pdf.js) 3.11.174 (Apache-2.0, Ordner `pdfjs/`) und bearbeitet [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT, Ordner `vendor/`). Die Skifahrerin ist eine eigene Zeichnung.
 `sw.js` speichert die App für den Offline-Betrieb.
 
 Grenzen: Das fertige Archiv entsteht im Arbeitsspeicher, also am Handy besser unter ~1,5 GB bleiben. Einzelne Dateien in ZIP höchstens 4 GB (kein ZIP64). Passwortschutz gibt es nicht.
