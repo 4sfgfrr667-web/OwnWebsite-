@@ -454,9 +454,33 @@ function received(list) {
   const empty = list.filter(f => f.size === 0 && (isImg(f) || isPdf(f)));
   if (empty.length) toast(empty.length === 1 ? 'Ein Foto kam leer an – es liegt wohl nur in der Cloud. Lade es zuerst aufs Handy herunter.' : empty.length + ' Fotos kamen leer an – sie liegen wohl nur in der Cloud. Lade sie zuerst aufs Handy herunter.');
   const ok = list.filter(f => !empty.includes(f));
-  if (ok.length) add(ok);
+  if (ok.length) { add(ok); toast(ok.length === 1 ? '1 Datei hinzugefügt' : ok.length + ' Dateien hinzugefügt'); }
 }
-for (const id of ['#inF', '#inD']) $(id).addEventListener('change', e => { const l = [...(e.target.files || [])]; e.target.value = ''; received(l); });
+// Dateien aus einem Auswahlfeld übernehmen. iPhone-Web-Apps auf dem Home-Bildschirm melden die
+// Auswahl aus der Galerie manchmal nicht per Ereignis – darum schauen wir zusätzlich selbst nach.
+let watching = null, watchTimer = 0, watchEnd = 0;
+function take(inp, fromEvent) {
+  const l = [...(inp.files || [])];
+  if (!l.length) { if (fromEvent && watching === inp) { stopWatch(); received(l); } return false; }
+  stopWatch(); try { inp.value = ''; } catch {}
+  received(l); return true;
+}
+function stopWatch() { watching = null; clearInterval(watchTimer); }
+function startWatch(inp) {
+  stopWatch(); watching = inp; watchEnd = Date.now() + 120000;
+  watchTimer = setInterval(() => { if (!watching || Date.now() > watchEnd) return stopWatch(); take(watching, false); }, 400);
+}
+for (const id of ['#inF', '#inD']) {
+  const inp = $(id);
+  inp.addEventListener('change', () => take(inp, true));
+  inp.addEventListener('input', () => take(inp, false));
+  inp.addEventListener('click', () => startWatch(inp));
+}
+$$('.pick').forEach(l => l.addEventListener('click', () => startWatch($('#' + l.htmlFor))));
+const recheck = () => { if (watching) setTimeout(() => watching && take(watching, false), 350); };
+window.addEventListener('focus', recheck);
+window.addEventListener('pageshow', recheck);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) recheck(); });
 
 const drop = $('#drop');
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));

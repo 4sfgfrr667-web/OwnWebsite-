@@ -1,5 +1,5 @@
 // Packer – Service Worker: macht die App offline nutzbar.
-const CACHE = 'packer-v3';
+const CACHE = 'packer-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './pdfjs/pdf.min.js', './pdfjs/pdf.worker.min.js', './vendor/pdf-lib.min.js', './skier.webp'];
 
 self.addEventListener('install', e => {
